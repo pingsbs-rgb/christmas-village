@@ -1185,10 +1185,12 @@ window.villageReady = (async () => {
   // 느린 컴퓨터에서는 해상도 → AO → 블룸 순서로 줄인다
   const bloom = composer.passes[2];
   let quality = 0, slow = 0, frames = 0;
-  function setQuality(q) { quality = q; ao.enabled = q < 2; bloom.enabled = q < 3; resize(); }
+  const phone = matchMedia('(pointer: coarse)').matches;      // 폰과 태블릿은 뜨거워지지 않게 처음부터 가볍게: 구석 그늘을 끄고 해상도를 조금 낮춘다
+  function setQuality(q) { quality = q; ao.enabled = q < 2 && !phone; bloom.enabled = q < 3; resize(); }
+  ao.enabled = !phone;
   function resize() {
     W = Math.max(stage.clientWidth, 1); Hh = Math.max(stage.clientHeight, 1);
-    const ratio = quality ? Math.min(window.devicePixelRatio, 1) : Math.min(window.devicePixelRatio, 1.5);
+    const ratio = quality ? Math.min(window.devicePixelRatio, 1) : Math.min(window.devicePixelRatio, phone ? 1.25 : 1.5);
     renderer.setPixelRatio(ratio); renderer.setSize(W, Hh, false);
     composer.setPixelRatio(ratio); composer.setSize(W, Hh);
     aim();
@@ -1447,11 +1449,16 @@ window.villageReady = (async () => {
     composer.render();
   }
   const clock = new THREE.Clock();
-  function loop() {
+  /* 발열을 줄이려고 그리는 횟수를 묶는다. 마을 안은 1초에 60장, 입장 화면은 30장까지 */
+  let due = 0;
+  function loop(t) {
+    const busy = playing || view.zoom !== view.goal;
+    if (t < due - 2) return;
+    due = Math.max(due + 1000 / (busy ? 60 : 30), t);
     const real = clock.getDelta();
     if (real < 2 && ++frames > 20 && quality < 3) {                      // 처음 20장은 준비 시간이라 재지 않는다
-      slow = real > 0.034 ? slow + 1 : Math.max(0, slow - 1);
-      if (slow > 45) { slow = 0; frames = 0; setQuality(quality + 1); }
+      slow = real > (busy ? 0.034 : 0.05) ? slow + 1 : Math.max(0, slow - 1);
+      if (slow > 45) { slow = 0; frames = 0; setQuality(quality + (phone && quality === 1 ? 2 : 1)); }
     }
     draw(Math.min(real, 0.1));
   }
