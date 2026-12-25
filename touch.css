@@ -3,7 +3,9 @@
 .is-touch[data-screen="s02"] { overflow: hidden; }
 .is-touch[data-screen="s02"] .s01 { min-height: 0; }
 .is-touch .hud { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.is-touch .hud button { touch-action: manipulation; }
+/* 마을 안에서는 브라우저의 페이지 확대를 막는다. 두 손으로 버튼을 같이 누르면 화면이 통째로 커지고 조작이 안 됐다. 카메라 확대는 game.js가 따로 한다 */
+.is-touch[data-screen="s02"], .is-touch .hud, .is-touch .hud button { touch-action: none; }
+.is-touch[data-screen="s02"] dialog, .is-touch .result { touch-action: pan-y; }
 
 /* 조이스틱: 평소에는 안 보이고, 누른 자리에 생긴다 */
 .stick { position: absolute; left: 84px; top: calc(100% - 92px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: rgba(43, 47, 90, 0.35); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); opacity: 0; transition: opacity var(--motion-fast); }

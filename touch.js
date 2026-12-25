@@ -42,6 +42,15 @@ window.Touch = (() => {
   // 두 손가락을 거의 같이 대면 확대하려는 것이라 조이스틱 손가락을 돌려준다
   T.lend = () => { if (id === null || moved || performance.now() - since > RULE.pinch) return null; const f = [id, at]; rest(); return f; };
   addEventListener('blur', rest); document.addEventListener('visibilitychange', rest);
+  // 손을 다 뗐는데 조이스틱이 잡힌 채로 남지 않게 (끄는 중에 창이 뜨면 뗐다는 신호를 못 받을 때가 있다)
+  for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { if (!e.touches.length && id !== null) setTimeout(rest); }, { capture: true, passive: true });
+
+  /* ---------- 페이지 확대 막기 ----------
+     입장 화면에서는 글자를 키워 볼 수 있게 두고, 마을에 들어가면 원래 크기로 되돌린다 */
+  const inside = () => document.body.dataset.screen === 's02', meta = document.querySelector('meta[name="viewport"]'), plain = meta?.content;
+  const fit = () => { if (meta) meta.content = inside() ? `${plain}, maximum-scale=1` : plain; }; fit();
+  new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['data-screen'] });
+  for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, e => { if (inside()) e.preventDefault(); }, { passive: false });      // 아이폰
 
   /* ---------- 놀이 버튼 ----------
      조이스틱을 잡은 채 다른 손가락으로 누르면 브라우저가 click을 안 보내 준다. 그래서 누르는 순간 바로 실행한다 */

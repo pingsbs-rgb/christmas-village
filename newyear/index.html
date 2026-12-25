@@ -11,8 +11,8 @@
   <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
   <meta name="robots" content="noindex">
   <link rel="stylesheet" href="style.css?v=28">
-  <link rel="stylesheet" href="../travel.css?v=57">
-  <link rel="stylesheet" href="../touch.css?v=2">
+  <link rel="stylesheet" href="../travel.css?v=63">
+  <link rel="stylesheet" href="../touch.css?v=3">
   <!-- Three.js 버전 고정 (r170) -->
   <script type="importmap">
   { "imports": {
@@ -20,6 +20,8 @@
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
   } }
   </script>
+  <!-- 원스토어 앱에서 열었을 때만 켜진다 -->
+  <script src="../onestore.js?v=3"></script>
 </head>
 <body data-screen="s01">
   <!-- 여는 날과 마을 이동 화면. 도착했을 때 바로 보여야 해서 맨 앞에 둔다 -->
@@ -177,17 +179,25 @@
     <!-- 게임 고르기 -->
     <dialog class="panel pick" id="pick" aria-labelledby="pick-title">
       <h2 class="title" id="pick-title">무슨 게임 할까요?</h2>
-      <p class="reveal__text">고르면 5초 뒤 모두 같이 시작해요.</p>
       <div class="pick__list">
-        <button class="game" type="button" data-game="luck"><span class="game__event">★ 새해 이벤트</span><span class="game__icon" aria-hidden="true">🙇</span><strong>세복많게임</strong><span>1분 동안 큰절로<br>세뱃돈 뺏기</span></button>
-        <button class="game" type="button" data-game="rose"><span class="game__icon" aria-hidden="true">🌺</span><strong>무궁화꽃</strong><span>멈춰! 할 때 멈추고<br>눈사람 앞에 모이기</span></button>
-        <button class="game" type="button" data-game="snow"><span class="game__icon" aria-hidden="true">☃️</span><strong>눈싸움</strong><span>딸기팀 대 귤팀<br>하트 10개 지키기</span></button>
-        <button class="game" type="button" data-game="tag"><span class="game__icon" aria-hidden="true">🧊</span><strong>얼음땡</strong><span>1분 동안 술래 피하기<br>F로 얼음, 닿으면 땡</span></button>
-        <button class="game" type="button" data-game="sled"><span class="game__icon" aria-hidden="true">🛷</span><strong>얼음썰매</strong><span>제일 먼저 도착하세요!</span></button>
-        <button class="game" type="button" data-game="goal"><span class="game__icon" aria-hidden="true">⚽</span><strong>썰매 축구</strong><span>딸기팀 대 귤팀<br>1분 30초, 공 밀어 넣기</span></button>
+        <button class="game" type="button" data-game="luck"><span class="game__event">★ 새해 이벤트</span><span class="game__icon" aria-hidden="true">🙇</span><strong>세복많게임</strong></button>
+        <button class="game" type="button" data-game="rose"><span class="game__icon" aria-hidden="true">🌺</span><strong>무궁화꽃</strong></button>
+        <button class="game" type="button" data-game="snow"><span class="game__icon" aria-hidden="true">☃️</span><strong>눈싸움</strong></button>
+        <button class="game" type="button" data-game="tag"><span class="game__icon" aria-hidden="true">🧊</span><strong>얼음땡</strong></button>
+        <button class="game" type="button" data-game="sled"><span class="game__icon" aria-hidden="true">🛷</span><strong>얼음썰매</strong></button>
+        <button class="game" type="button" data-game="goal"><span class="game__icon" aria-hidden="true">⚽</span><strong>썰매 축구</strong></button>
         <button class="game" type="button" disabled><span class="game__icon" aria-hidden="true">🎲</span><strong>윷놀이</strong><span>만드는 중</span></button>
       </div>
+      <div class="pick__help" id="pick-help" tabindex="0" hidden>
+        <section><h3><span aria-hidden="true">🙇</span> 세복많게임</h3><p><span class="on-keys"><b>Space</b>로</span><span class="on-touch"><b>큰절 버튼</b>으로</span> 앞사람에게 큰절하면 세뱃돈 1장을 받아요.</p><p>3장을 다 잃으면 파산!</p><p>1분이 끝났을 때 세뱃돈이 가장 많은 사람이 승리!</p></section>
+        <section><h3><span aria-hidden="true">🌺</span> 무궁화 꽃이 피었습니다</h3><p>"무궁화 꽃이 피었습니다"를 외치는 동안 목적지로 다가가세요.</p><p>"멈춰!"를 외치면 멈춰요. 움직이다 걸리면 벌칙 선물을 받고 처음 위치로 돌아가요.</p><p>제한시간 1분 30초 안에 도착하세요!</p></section>
+        <section><h3><span aria-hidden="true">☃️</span> 눈싸움</h3><p><span class="on-keys"><b>Space</b>를</span><span class="on-touch"><b>던지기 버튼</b>을</span> 눌러 상대편에게 눈을 던지세요.</p><p>하트가 0이 되면 얼음이 돼요.</p><p>상대편의 하트를 모두 0으로 만들어 꽁꽁 얼리면 승리!</p></section>
+        <section><h3><span aria-hidden="true">🧊</span> 얼음땡</h3><p>술래를 피해 달아나세요!</p><p>잡힐 것 같으면 <span class="on-keys"><b>F</b>를</span><span class="on-touch"><b>🧊 버튼</b>을</span> 눌러 얼음!</p><p>얼음이 된 친구는 가까이 다가가서 구해주세요.</p><p>1분 동안 가장 적게 잡힌 사람이 1등! 같으면 친구를 더 많이 구한 사람이 이겨요. 단, 끝났을 때 술래면 1등이 될 수 없어요.</p><p>술래만 빼고 모두 얼음이 되면 술래 승리!</p></section>
+        <section><h3><span aria-hidden="true">🛷</span> 얼음썰매</h3><p><span class="on-keys"><b>Space</b>로</span><span class="on-touch"><b>밀기 버튼</b>으로</span> 박자에 맞춰 썰매를 미세요.</p><p>얼음 위 장애물을 피해 제일 먼저 도착하면 승리!</p><p>1, 2, 3등은 트로피를 받아요.</p></section>
+        <section><h3><span aria-hidden="true">⚽</span> 썰매 축구</h3><p><span class="on-keys"><b>Space</b>로</span><span class="on-touch"><b>밀기 버튼</b>으로</span> 썰매를 밀어 공을 상대 골대에 넣으세요.</p><p>1분 30초 동안 더 많이 넣은 팀이 승리!</p><p>비기면 먼저 넣는 팀이 이기는 골든골!</p></section>
+      </div>
       <button class="button button--secondary button--full" id="pick-no" type="button">닫기</button>
+      <button class="icon-button pick__ask" id="pick-ask" type="button" aria-expanded="false" aria-controls="pick-help" aria-label="게임 설명 보기" title="게임 설명"><svg class="pick__q" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.200 8.700a3.800 3.800 0 1 1 5.900 3.200c-1.400.900-2.100 1.600-2.100 3"/><path d="M12 19h.01"/></svg><svg class="pick__x" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/></svg></button>
     </dialog>
 
     <!-- 구경하기 확인 -->
@@ -211,11 +221,11 @@
     </dialog>
   </main>
   <script src="sled.js?v=2"></script>
-  <script src="goal.js?v=1"></script>
+  <script src="goal.js?v=2"></script>
   <script src="scene.js?v=31"></script>
-  <script src="../touch.js?v=1"></script>
-  <script src="../net.js?v=24"></script>
+  <script src="../touch.js?v=2"></script>
+  <script src="../net.js?v=25"></script>
   <script src="../office.js?v=2"></script>
-  <script src="game.js?v=52"></script>
+  <script src="game.js?v=63"></script>
 </body>
 </html>

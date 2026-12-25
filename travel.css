@@ -79,7 +79,7 @@
 .banner i[style*="--full: 0%"]::after { visibility: hidden; }
 .banner i[style*="--full: 100%"]::after { clip-path: inset(-8px -2px); }
 /* 작은 안내 글은 조금 키운다 */
-.toast, .chip, .reveal__text { font-size: 17px; line-height: 24px; }
+.reveal__text { font-size: 17px; line-height: 24px; } .toast, .chip { font-size: 13px; line-height: 20px; letter-spacing: 0.04em; }
 /* 위쪽 게임 안내 글: 바탕 40%, 글자 #DEDEDE 레귤러. 바탕이 옅어서 글자 둘레의 남색 번짐을 진하게 한다. 시작까지 남은 초의 숫자만 흰색. 배너의 큰 글씨(찰칵!, 3 2 1)는 흰색 */
 .hud .toast { background: rgba(43, 47, 90, 0.4); color: #DEDEDE; font-weight: 400; text-shadow: 0 0 1px var(--color-panel), 0 0 3px var(--color-panel), 0 0 6px var(--color-panel), 0 1px 4px var(--color-panel); }
 .toast b { color: #FFFFFF; font-weight: inherit; }
@@ -138,7 +138,7 @@
 .chat .chat__log li, .chat .chat__log .chat__name { color: #FFFFFF; font-weight: 700; opacity: 1; }
 .chat .chat__log .chat__name--me { color: var(--color-accent); }
 /* 들어오고 나간 알림은 대화보다 살짝 흐리게 */
-.chat .chat__log .chat__note { opacity: 0.8; }
+.chat .chat__log .chat__note { opacity: 0.8; } .chat .chat__log .chat__line--bot, .chat .chat__log .chat__line--bot .chat__name { color: #AEB2C4; }      /* 봇의 말은 회색으로. 친구의 말이 먼저 보이게 */
 .chat .chat__log li, .chat .chat__log .chat__name { text-shadow: 0 0 1px var(--color-panel), 0 0 2px var(--color-panel), 0 0 2px var(--color-panel), 0 0 3px var(--color-panel), 0 1px 4px var(--color-panel); }
 /* 채팅 입력칸과 버튼: 눈밭 위에서도 읽히게 바탕은 진한 남색 72%, 글자는 흰색 (대비 4.5:1 이상) */
 .chat__input, .chat__send, .chat__emoji { background: rgba(43, 47, 90, 0.72); color: #FFFFFF; }
@@ -226,3 +226,25 @@
 .toss.is-cooling { opacity: 0.7; }
 .toss kbd { color: inherit; opacity: 1; }
 .toss .toss__ball { padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }
+
+/* 원스토어 앱: 시계와 하단 바에 가리지 않게 띄우고, 테스트 서버 문은 감춘다 */
+.is-onestore :is(.topbar, .corner, .sound-entry, .banner, .score, .role, .hud .toast) { margin-top: var(--store-top, 0px); }
+.is-onestore .is-touch :is(.toss, .talk, .actions, .chat__content, #mic) { margin-bottom: var(--store-bottom, 0px); }
+.is-onestore .test-door, .is-onestore.is-nomic #mic { display: none; }
+
+/* 게임 고르기: 오른쪽 위 물음표를 누르면 게임 설명 */
+.pick__list[hidden], .pick__help[hidden] { display: none; }
+.pick .pick__ask { position: absolute; top: var(--space-4); right: var(--space-4); width: 40px; height: 40px; background: var(--color-panel-raised); }
+.pick__ask svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.pick__ask[aria-expanded="false"] .pick__x, .pick__ask[aria-expanded="true"] .pick__q { display: none; }
+.pick__ask:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pick .title { padding: 0 44px; }
+.pick .game { align-content: center; }
+.pick__help { max-height: min(62dvh, 520px); margin: var(--space-4) 0; overflow-y: auto; overscroll-behavior: contain; text-align: left; word-break: keep-all; font: 400 15px/22px var(--font-family); }
+.pick__help:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.pick__help section { padding: var(--space-4); border-radius: var(--radius-sm); background: var(--color-panel-raised); }
+.pick__help section + section { margin-top: var(--space-2); }
+.pick__help h3 { margin: 0 0 var(--space-2); font: 800 17px/24px var(--font-family); }
+.pick__help p { margin: 0; } .pick__help p + p { margin-top: 4px; }
+.pick__help b { color: var(--color-accent); font-weight: 700; }
+.on-touch, .is-touch .on-keys { display: none; } .is-touch .on-touch { display: inline; }

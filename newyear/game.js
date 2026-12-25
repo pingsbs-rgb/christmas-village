@@ -521,6 +521,8 @@
     if (e.type === 'pointerup' && drag <= 6 && !touch.size && state !== 'entry' && !busy()) walkTo(e);
   };
   stage.addEventListener('pointerup', release); stage.addEventListener('pointercancel', release);
+  // 손을 다 뗐으면 남은 손가락이 없다. 하나라도 남으면 다음 터치를 두 손가락 확대로 착각한다
+  for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { if (!e.touches.length) setTimeout(() => { touch.clear(); pinch = 0; stage.classList.remove('is-turning'); }); }, { capture: true, passive: true });
   stage.addEventListener('wheel', e => { if (state === 'entry' || state === 'photo' || state === 'result' || busy()) return; e.preventDefault(); V.zoom(Math.exp(-e.deltaY * 0.0012)); }, { passive: false });
   function walkTo(e) {
     const r = stage.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
@@ -587,8 +589,8 @@
     if (a.dizzyT > 0) a.face = V.facing + sin(a.sway * 1.7) * 0.7;           // 뱅글뱅글 도는 눈이 보이게
     else if (d) { a.still = 0; a.face = way; if (a === me) moved += dt; } else a.still += dt;                    // 멈추면 마지막으로 보던 방향 그대로 서 있는다
     a.dir += turnTo(a.dir, a.face ?? PI / 4) * min(1, dt * 10);
-    tickBow(a, dt); a.walk += dt * v * 2.6; a.shake = max(0, a.shake - dt);
-    const go = ghost ? 0 : min(1, v / 3), waddle = has(a, 'slow') ? 0.17 : 0.09;
+    tickBow(a, dt); const creep = state === 'play' && mode === 'rose' && !a.safe && !a.eye; a.walk += dt * v * (creep ? 4.4 : 2.6); a.shake = max(0, a.shake - dt);
+    const go = ghost ? 0 : min(1, v / (creep ? 1.2 : 3)), waddle = has(a, 'slow') ? 0.17 : creep ? 0.14 : 0.09;        // 무궁화에서는 천천히 걸어서, 걷는 티가 나게 크게 움직인다
     if (!a.held) a.up += ((ghost ? 0.5 + (V.calm.matches ? 0 : sin(clock * 1.9 + a.id) * 0.17) : 0) - a.up) * min(1, dt * 5);
     a.root.position.set(a.x, 0.05 + (a.step || 0) + a.up, a.z); a.root.rotation.y = a.dir;
     a.body.position.y = posed && a.won && a.dizzyT <= 0 ? (V.calm.matches ? 0 : leap(a, clock)) : Math.abs(sin(a.walk)) * 0.3 * go;
@@ -614,11 +616,16 @@
   const canToss = a => !(a.eye && state === 'play') && !bowing(a) && !a.ice && !((lucky() || arena() || riding()) && phase !== 'fight') && !(riding() && !racer(a)) && a.cool <= 0 && a.dizzyT <= 0 && state !== 'entry' && state !== 'over' && state !== 'result' && !isBusy(a);
   // 내가 던진다. 친구 쪽 화면에서는 방장에게 부탁한다
   function throwAt(to) { if (me.eye && state === 'play') { toast('구경 중에는 던질 수 없어요'); return; } if (me.ice) { me.shake = 0.3; toast('꽁꽁 얼어서 못 던져요. 채팅은 할 수 있어요'); return; } if (!canToss(me)) return; if (host) toss(me, to); else { me.cool = riding() ? SLED.toss : snowing() ? SNOW.cool : TOSS.cool; Net.toHost({ t: 'toss', to: to ? to.id : -1, d: +me.dir.toFixed(2) }); } }
+  // 단체사진에서는 모두 카메라를 보고 서니까 바로 옆사람을 노린다. 양옆이 비슷하면 아무나, 이미 어지러운 사람은 나중에
+  function beside(a) {
+    const far = o => hypot(o.x - a.x, o.z - a.z) + (o.dizzyT > 0 ? 99 : 0), list = actors.filter(o => o !== a && !o.ice && !o.held).sort((p, q) => far(p) - far(q)), near = list.filter(o => far(o) < far(list[0]) + 0.1);
+    return near[random() * near.length | 0];
+  }
   function toss(a, to) {
     if (!canToss(a)) return;
     // 상대를 정하지 않았으면 바라보는 쪽에서 가장 가까운 사람, 없으면 앞으로 던진다
     const snow = snowing(), RANGE = snow ? SNOW.range : TOSS.range;
-    to ||= actors.filter(o => o !== a && !(o.eye && state === 'play') && !o.ice && (!snow || o.team !== a.team) && hypot(o.x - a.x, o.z - a.z) < RANGE && Math.abs(turnTo(a.dir, atan2(o.x - a.x, o.z - a.z))) < 0.9).sort((p, q) => hypot(p.x - a.x, p.z - a.z) - hypot(q.x - a.x, q.z - a.z))[0];
+    to ||= state === 'photo' ? beside(a) : actors.filter(o => o !== a && !(o.eye && state === 'play') && !o.ice && (!snow || o.team !== a.team) && hypot(o.x - a.x, o.z - a.z) < RANGE && Math.abs(turnTo(a.dir, atan2(o.x - a.x, o.z - a.z))) < 0.9).sort((p, q) => hypot(p.x - a.x, p.z - a.z) - hypot(q.x - a.x, q.z - a.z))[0];
     let dx = to ? to.x + to.vx * 0.3 - a.x : sin(a.dir) * 6, dz = to ? to.z + to.vz * 0.3 - a.z : cos(a.dir) * 6; const d = hypot(dx, dz) || 1, far = snow ? RANGE : min(d, RANGE); dx *= far / d; dz *= far / d;
     if (riding()) { const v = to ?? { x: a.x + sin(a.aim) * 9, z: a.z + cos(a.aim) * 9, vx: a.vx, vz: a.vz }, t = 0.3 + hypot(v.x - a.x, v.z - a.z) / SLED.throwSpeed; dx = max(-30, min(30, v.x + v.vx * t - a.x)); dz = max(-30, min(30, v.z + v.vz * t - a.z)); }      // 달리는 사람의 앞을 겨눈다
     if (snow && a.bot) { const t = (random() - 0.5) * 0.3, c = cos(t), s = sin(t); [dx, dz] = [dx * c - dz * s, dx * s + dz * c]; }      // 봇은 조금씩 빗나간다
@@ -1195,11 +1202,12 @@
   }
 
   // 꼬챙이로 밀기. 박자가 맞으면 더 빨라지고, 마구 누르면 헛손질
+  const ice = () => mode === 'goal' ? { ...SLED, ...GOAL.ride } : SLED;                                  // 축구는 덜 밀어도 멀리 간다 (goal.js의 ride)
   const canPush = a => state === 'play' && riding() && phase === 'fight' && racer(a) && !a.eye && a.dizzyT <= 0;
   function push(a) {
     const t = clock - a.pushAt; if (!canPush(a) || t < SLED.least) return;
     const good = t >= SLED.beat[0] && t <= SLED.beat[1], k = good ? SLED.good : t < SLED.beat[0] ? SLED.early : 1; a.combo = good ? a.combo + 1 : 0;
-    { const behind = mode === 'goal' ? 0 : max(...players().map(o => o.x)) - a.x, top = SLED.top + min(3, max(0, behind - 4) * 0.16), p = SLED.push * k * (1 + min(0.4, max(0, behind - 4) * 0.02)) * max(0.1, 1 - a.run / top);        // 뒤처질수록 조금 더 힘이 붙어 다시 엉킨다
+    { const I = ice(), behind = mode === 'goal' ? 0 : max(...players().map(o => o.x)) - a.x, top = I.top + min(3, max(0, behind - 4) * 0.16), p = I.push * k * (1 + min(0.4, max(0, behind - 4) * 0.02)) * max(0.1, 1 - a.run / top);        // 뒤처질수록 조금 더 힘이 붙어 다시 엉킨다
       a.vx += sin(a.aim) * p; a.vz += cos(a.aim) * p; } a.pushAt = clock; a.pokeT = 0; V.spray(a.x - sin(a.aim) * 0.7, a.z - cos(a.aim) * 0.7, good ? 7 : 2);
     if (mode === 'goal') kick(a);
     if (a === me) { if (good) { beep(520 + min(8, a.combo) * 45, 0.07); beep(780 + min(8, a.combo) * 60, 0.09, 0.04); } else beep(k < 1 ? 170 : 330, 0.06); }
@@ -1214,22 +1222,23 @@
     const dx = a.x - o.x, dz = a.z - o.z, d = hypot(dx, dz) || 0.01; if (d >= SLED.size) return; const nx = dx / d, nz = dz / d, both = mine(o), gapIn = SLED.size - d;
     a.x += nx * gapIn * (both ? 0.5 : 0.6); a.z += nz * gapIn * (both ? 0.5 : 0.6); if (both) { o.x -= nx * gapIn * 0.5; o.z -= nz * gapIn * 0.5; }
     const rel = (a.vx - o.vx) * nx + (a.vz - o.vz) * nz; if (rel > -0.6 || clock - (a.bumps?.[o.id] ?? -9) < 0.35) return;
-    (a.bumps ??= {})[o.id] = clock; (o.bumps ??= {})[a.id] = clock; const k = -rel * (1 + SLED.bounce) / 2, into = -(a.vx * nx + a.vz * nz), from = o.vx * nx + o.vz * nz, hard = -rel > SLED.slam;       // into 내가 달려든 빠르기, from 상대가 달려든 빠르기
+    (a.bumps ??= {})[o.id] = clock; (o.bumps ??= {})[a.id] = clock; const k = -rel * (1 + SLED.bounce) / 2, into = -(a.vx * nx + a.vz * nz), from = o.vx * nx + o.vz * nz, hard = -rel > ice().slam;       // into 내가 달려든 빠르기, from 상대가 달려든 빠르기
     a.vx += nx * k; a.vz += nz * k; if (both) { o.vx -= nx * k; o.vz -= nz * k; } const x = (a.x + o.x) / 2, z = (a.z + o.z) / 2; V.puff(x, 0.8, z, hard); a.shake = o.shake = 0.25; if (a === me || o === me || hard) { beep(hard ? 150 : 230, 0.12); beep(hard ? 110 : 190, 0.14, 0.05); }
     if (!hard) return; if (into < from - 1 && a.guardT <= 0 && a.dizzyT <= 0 && racer(a)) crash(a); else if (both && from < into - 1 && o.guardT <= 0 && o.dizzyT <= 0 && racer(o)) crash(o);
   }
   // 움직이지 않는 것에 부딪혀 튕긴다. 부딪힌 세기를 돌려준다
   function bounceOff(a, nx, nz, e) { const v = a.vx * nx + a.vz * nz; if (v >= 0) return 0; a.vx -= nx * v * (1 + e); a.vz -= nz * v * (1 + e); return -v; }
   function ride(a, dt) {
+    const I = ice();
     const go = state === 'play' && phase === 'fight' && racer(a), bank = mode === 'goal' ? window.Goal.shore : window.Sled.shore, dizzy = a.dizzyT > 0; let ix = 0, iz = 0;
     if (go && !dizzy) {
       if (a === me && steering() && !busy()) { const [sx, sy] = heading(); const c = cos(V.facing), s = sin(V.facing); ix = sx * c + sy * s; iz = sy * c - sx * s; }
       else if (a.goal) { ix = a.goal[0] - a.x; iz = a.goal[1] - a.z; if (hypot(ix, iz) < 1) { a.goal = null; ix = iz = 0; } }
     } else if (a === me) a.goal = null;
     a.run = hypot(a.vx, a.vz); if (dizzy) a.sway += dt;
-    if (ix || iz) { const r = (SLED.turn[0] + (SLED.turn[1] - SLED.turn[0]) * min(1, a.run / 9)) * dt; a.aim += max(-r, min(r, turnTo(a.aim, atan2(ix, iz)))); }
+    if (ix || iz) { const r = (I.turn[0] + (I.turn[1] - I.turn[0]) * min(1, a.run / 9)) * dt; a.aim += max(-r, min(r, turnTo(a.aim, atan2(ix, iz)))); }
     // 앞으로는 잘 미끄러지고, 옆으로 미끄러지는 건 조금씩 잡힌다
-    const fx = sin(a.aim), fz = cos(a.aim); let f = a.vx * fx + a.vz * fz, sx = a.vx - fx * f, sz = a.vz - fz * f; const slow = (go || dizzy ? SLED.drag + SLED.air * abs(f) : 5) * dt, k = Math.exp(-dt * (dizzy ? 0.5 : SLED.side)); f = Math.sign(f) * max(0, abs(f) - slow); a.vx = fx * f + sx * k; a.vz = fz * f + sz * k;
+    const fx = sin(a.aim), fz = cos(a.aim); let f = a.vx * fx + a.vz * fz, sx = a.vx - fx * f, sz = a.vz - fz * f; const slow = (go || dizzy ? I.drag + I.air * abs(f) : 5) * dt, k = Math.exp(-dt * (dizzy ? 0.5 : I.side)); f = Math.sign(f) * max(0, abs(f) - slow); a.vx = fx * f + sx * k; a.vz = fz * f + sz * k;
     a.x += a.vx * dt; a.z += a.vz * dt; a.run = hypot(a.vx, a.vz); a.trying = a.run > 0.4;
     for (const o of actors) if (o !== a && !o.eye) bump(a, o);
     // 물가의 눈둑
@@ -1420,7 +1429,7 @@
     if (mode === 'goal') { viewKick(p); return; }
     if (mode !== 'rose') { if (p === 'fight') { beep(880, 0.3); if (!me.eye) guide(''); if (mode !== 'sled') toast(mode === 'tag' ? me.team === 1 ? '시작! 친구를 잡으세요' : '도망쳐요! 잡힐 것 같으면 F로 얼음' : mode === 'snow' ? '시작! Space로 던지세요' : '시작! Space로 큰절하세요'); } return; }
     const stop = p === 'watch';
-    $('banner').classList.toggle('is-stop', stop); $('hud').classList.toggle('is-stop', stop && !me.safe && !me.eye); $('chip').hidden = p !== 'chant' || !!me.eye;
+    $('banner').classList.toggle('is-stop', stop); $('hud').classList.toggle('is-stop', stop && !me.safe && !me.eye); $('chip').hidden = true;
     $('chant').hidden = p !== 'chant'; $('order').textContent = p === 'intro' ? '준비…' : stop ? '멈춰!' : ''; $('order-icon').toggleAttribute('hidden', !stop);
     letters.forEach(l => { l.className = ''; l.style.setProperty('--full', '0%'); });
     V.angry.visible = stop; tagFace = stop ? V.facing : V.facing + PI;       // 돌아볼 때는 내 카메라 쪽을 본다
@@ -1458,7 +1467,7 @@
   }
   function arrive(a) {
       a.safe = true; V.burst(a.x, 1.6, a.z); beep(880, 0.12); beep(1170, 0.2, 0.1); showCount();
-      if (a === me) { $('hud').classList.remove('is-stop'); toast('도착! 이제 안 걸려요'); guide('친구들을 기다려요'); }
+      if (a === me) { $('hud').classList.remove('is-stop'); toast('도착!'); guide('친구들을 기다려요'); }
   }
   function catchOne(a) {
     const reeling = a.dizzyT > 0, floating = a.held, m = mateOf(a); a.caught = true; a.slip = false; a.goal = null;
@@ -1487,7 +1496,7 @@
   function startPhoto() {
     if (busy() && friends() < 2) return;                    // 혼자일 때 나가기 확인을 보고 있으면 기다린다
     prankT = random() < 0.75 ? PHOTO.count - 0.55 - random() * 0.9 : 99;
-    if (mode === 'sled') { order = podiumRows(); viewPhoto(); return; } if (mode === 'luck') { order = luckRows(); viewPhoto(); return; } if (mode === 'goal' || mode !== 'rose' && actors.some(a => a.ice)) { order = iceRows(); viewPhoto(); return; }
+    if (mode === 'sled') { order = podiumRows(); viewPhoto(); return; } if (mode === 'luck') { order = luckRows(); viewPhoto(); return; } if (mode === 'goal' && winner) { order = goalRows(); viewPhoto(); return; } if (mode === 'goal' || mode !== 'rose' && actors.some(a => a.ice)) { order = iceRows(); viewPhoto(); return; }
     // 방장은 앞줄 가운데, 머리에 높이 쌓은 사람은 뒷줄
     const rest = actors.filter(a => a !== me).sort((p, q) => p.extra - q.extra), rows = actors.length <= 3 ? 1 : actors.length <= 10 ? 2 : 3, n = Math.ceil(actors.length / rows), mine = mateOf(me);
     if (pair && !mine) { const others = rest.filter(a => !pair.includes(a)); rest.splice(0, rest.length, ...(n > 2 ? [...pair, ...others] : [...others, ...pair])); }     // 체리 짝은 같은 줄 옆자리
@@ -1501,6 +1510,11 @@
     const middle = r => r.reduce((o, a, i) => (i % 2 ? o.push(a.id) : o.unshift(a.id), o), []);                  // 먼저 온 사람이 가운데
     if (free.length <= 5 && cold.length <= 5) return [free, cold].filter(r => r.length).map(middle);
     const n = Math.ceil(all.length / 3); return [0, 1, 2].map(i => all.slice(i * n, i * n + n)).filter(r => r.length).map(middle);
+  }
+  // 썰매 축구: 이긴 팀만 단상 위에, 진 팀과 구경한 사람은 아래에 선다
+  function goalRows() {
+    const middle = r => r.reduce((o, a, i) => (i % 2 ? o.push(a.id) : o.unshift(a.id), o), []), row = up => middle(actors.filter(a => (a.team === winner) === up).sort((p, q) => (q === me) - (p === me) || p.extra - q.extra));
+    return [row(false), row(true)].filter(r => r.length);
   }
   // 얼음썰매: 첫 줄은 1, 2, 3등 순서. 나머지는 시상대 뒤에서 축하한다
   let medals = [];
@@ -1517,12 +1531,12 @@
   function viewPhoto() {
     closePhoto(); $('reveal').close(); if (mode === 'sled' || mode === 'goal') backFromIce(); state = 'photo'; photoT = -PHOTO.ready; lastCount = 0; clearShots(); keys.clear(); $('actions').hidden = true; actors.forEach(showEye);       // 구경한 사람도 사진에는 또렷하게 나온다
     const lines = order.map(r => r.map(byId).filter(Boolean)), rows = lines.length;
-    wide = rows === 3; PHOTO.angle = wide ? PHOTO.wide.angle : 0.35;       // 가로등이 얼굴을 가리지 않는 쪽에서 찍는다
-    const s = sin(PHOTO.angle), c = cos(PHOTO.angle), line = (row, deep, up, shift) => row.forEach((a, i) => { const x = (i - (row.length - 1) / 2) * 1.85 + shift; a.spot = [x * c + deep * s, -x * s + deep * c]; a.step = up; });
+    const most = max(...lines.map(r => r.length)), step = min(1.85, 11.2 / most); wide = rows === 3 || most > 5; PHOTO.angle = wide ? PHOTO.wide.angle : 0.35;       // 가로등이 얼굴을 가리지 않는 쪽에서 찍는다
+    const s = sin(PHOTO.angle), c = cos(PHOTO.angle), line = (row, deep, up, shift) => row.forEach((a, i) => { const x = (i - (row.length - 1) / 2) * step + shift; a.spot = [x * c + deep * s, -x * s + deep * c]; a.step = up; });
     // 10명까지는 두 줄, 그보다 많으면 세 줄. 뒷줄일수록 높은 단상에 서고 앞사람 사이로 보이게 반 칸 비켜 선다
     const first = rows === 3 ? 9.4 : 7.3; let shift = 0;
     V.platform(0, 0, 0, 0); actors.forEach(a => award(a, 0)); const medal = mode === 'sled' && rows > 0; if (mode === 'goal' && winner) actors.forEach(a => { if (a.team === winner) award(a, 1); });       // 이긴 팀은 모두 금 트로피
-    if (medal) viewPodium(lines, line, first, s, c); else lines.forEach((row, i) => { if (i && row.length === lines[i - 1].length) shift = shift ? 0 : 0.92; const deep = first - i * 2.1; line(row, deep, i * V.STEP, shift); if (i) V.platform(shift * c + deep * s, -shift * s + deep * c, PHOTO.angle, row.length * 1.85 + 0.3, i); });
+    if (medal) viewPodium(lines, line, first, s, c); else lines.forEach((row, i) => { if (i && row.length === lines[i - 1].length) shift = shift ? 0 : 0.92; const deep = first - i * 2.1; line(row, deep, i * V.STEP, shift); if (i) V.platform(shift * c + deep * s, -shift * s + deep * c, PHOTO.angle, row.length * step + 0.3, i); });
     endUfo(); actors.forEach(a => { a.spot ??= [0, 0]; [a.x, a.z] = a.spot; a.goal = null; a.vx = a.vz = 0; a.face = a.dir = PHOTO.angle; a.still = 1; });
     V.pickups.forEach(p => p.visible = false); V.frame(PHOTO.angle, wide ? PHOTO.wide.near : medal ? PHOTO.sled.near : PHOTO.near, PHOTO.tilt); $('vignette').classList.remove('is-on');
     tagFace = PHOTO.angle; $('banner').hidden = false; $('order').textContent = medal ? '시상식!' : '모두 모여요'; showBoard(); V.ring.visible = V.tagger.visible = false; actors.forEach(endBow); guide(mode === 'goal' && me.won ? '우리 팀이 이겼어요! 금 트로피를 받았어요' : medal && me.won ? `${me.won}등! ${['금', '은', '동'][me.won - 1]} 트로피를 받았어요` : medal ? '1, 2, 3등에게 트로피! 간식을 던지면 친구 표정을 망칠 수 있어요' : '지금 절하면 뒤통수만 나와요. 간식을 던지면 친구 표정도 망칠 수 있어요');
@@ -1546,7 +1560,7 @@
     if (host && photoT >= PHOTO.count) shoot();
   }
   function shoot() {
-    state = 'result'; resultT = 0; V.follow.set(...lens()); actors.forEach(a => { if (a.won === 1) a.body.position.y = 1; }); const shot = V.snap(1440, 1080); beep(1800, 0.05); beep(1200, 0.07, 0.06);
+    state = 'result'; resultT = 0; if (shop()?.on) shop().add(); window.OneStore?.played?.(); V.follow.set(...lens()); actors.forEach(a => { if (a.won === 1) a.body.position.y = 1; }); const shot = V.snap(1440, 1080); beep(1800, 0.05); beep(1200, 0.07, 0.06);
     // 흰 테두리와 날짜를 넣은 한 장으로 만든다
     const c = document.createElement('canvas'), g = c.getContext('2d'), d = new Date(), day = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     c.width = 1536; c.height = 1296; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(shot, 48, 48);
@@ -1562,7 +1576,7 @@
     const a = document.createElement('a'), url = URL.createObjectURL(b); a.href = url; a.download = album.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 10000); toast('사진을 저장했어요');
   }, 'image/png'));
   function closePhoto() { viewing = false; $('result').hidden = true; $('hud').classList.remove('is-result'); }
-  $('more').addEventListener('click', () => { closePhoto(); if (state === 'result') { if (host) backToVillage(); else Net.toHost({ t: 'more' }); } });
+  $('more').addEventListener('click', () => { closePhoto(); if (state === 'result') { if (host) backToVillage(); else Net.toHost({ t: 'more' }); } window.OneStore?.rest?.(); });
 
   function backToVillage() {
     state = 'free'; resetPlay(); $('timer-item').hidden = true; $('banner').hidden = true; V.setHour(0); V.faceTo(V.facing, 1); $('actions').hidden = $('again').hidden = false; guide(''); unpair();
@@ -1572,9 +1586,31 @@
   function startSoon(kind = 'luck') { if (state !== 'free' || mv || !Object.hasOwn(GAMES, kind)) return; mode = kind; state = 'ready'; startIn = RULE.startIn; viewReady(); }
   function viewReady() { if (mode === 'sled' || mode === 'goal') paveSled(); state = 'ready'; lastCount = 0; $('again').hidden = true; $('pick').close(); beep(620, 0.12); }
   $('again').addEventListener('click', () => { $('again').blur(); keys.clear(); $('pick').showModal(); });
-  $('pick-no').addEventListener('click', () => $('pick').close());
+  // 게임 설명: 오른쪽 위 물음표로 여닫는다. 열려 있는 동안 아래 버튼은 '게임 고르기'로 돌아간다
+  function helpPick(on) {
+    $('pick-help').hidden = !on; document.querySelector('.pick__list').hidden = on; $('pick-title').textContent = on ? '게임 설명' : '무슨 게임 할까요?'; $('pick-no').textContent = on ? '게임 고르기' : '닫기';
+    $('pick-ask').setAttribute('aria-expanded', on); $('pick-ask').setAttribute('aria-label', on ? '게임 설명 닫기' : '게임 설명 보기'); if (on) $('pick-help').scrollTop = 0;
+  }
+  $('pick-ask').addEventListener('click', () => helpPick($('pick-help').hidden));
+  $('pick').addEventListener('close', () => helpPick(false));
+  $('pick-no').addEventListener('click', () => { if ($('pick-help').hidden) $('pick').close(); else helpPick(false); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { $('pick').close(); if (host) startSoon(b.dataset.game); else Net.toHost({ t: 'start', g: b.dataset.game }); }));
-  $('swap').addEventListener('click', () => { $('swap').blur(); if (host) callBox(me); else Net.toHost({ t: 'box' }); });
+  /* 선물 뽑기. 원스토어에서만 횟수가 있다: 다 쓰면 기다리거나, 한 판 끝내거나, 광고를 본다 (횟수는 onestore.js) */
+  const shop = () => window.OneStore?.gift, canBox = () => (state === 'free' || state === 'ready') && me.dizzyT <= 0 && !mateOf(me) && !me.box && gifts().some(p => !p.visible);
+  let boxAt = -9; const askBox = () => { boxAt = clock; if (host) callBox(me); else Net.toHost({ t: 'box' }); };
+  $('swap').addEventListener('click', async () => {
+    $('swap').blur(); const s = shop(); if (!s?.on || !canBox()) { askBox(); return; }         // 지금 못 뽑는 때면 횟수를 쓰지 않고 이유만 알려준다
+    if (s.busy || clock - boxAt < 1.5) return;
+    if (s.use()) { askBox(); return; }
+    const r = await s.ad(); if (r === 'busy' || state === 'entry' || !me) return;
+    if (r === 'rewarded') { if (canBox() && s.use()) askBox(); else toast('뽑기 1번을 받았어요! 놀이가 끝나면 뽑아요'); }
+    else toast(r === 'dismissed' ? '광고를 끝까지 보면 뽑을 수 있어요' : '지금은 볼 광고가 없어요. 조금 뒤에 다시 눌러주세요');
+  });
+  let swapText = '뽑기';
+  function showSwap() {
+    const s = shop(), w = s?.on ? s.wait : 0, t = !s?.on ? '뽑기' : s.busy ? '광고 여는 중…' : s.left ? `뽑기 ${s.left}/${s.most}` : `광고 보고 뽑기 · ${w / 60 | 0}:${String(w % 60).padStart(2, '0')}`;
+    if (t === swapText) return; swapText = t; $('swap').lastChild.textContent = t; $('swap').setAttribute('aria-label', s.left ? `선물 뽑기, ${s.left}번 남음` : '광고 보고 선물 뽑기');
+  }
 
   /* ---------- 채팅 (저장하지 않는다) ---------- */
   let sent = [], restUntil = 0;
@@ -1584,7 +1620,7 @@
     if (a.muted) return;
     a.bubble.textContent = text; a.bubbleT = RULE.bubbleTime;
     const li = document.createElement('li'), who = document.createElement(a === me ? 'span' : 'button');
-    who.className = 'chat__name' + (a === me ? ' chat__name--me' : ''); who.textContent = a.name; li.dataset.id = a.id;
+    who.className = 'chat__name' + (a === me ? ' chat__name--me' : ''); who.textContent = a.name; li.dataset.id = a.id; li.classList.toggle('chat__line--bot', !!a.bot);
     if (a !== me) { who.type = 'button'; who.title = '이 사람 말 안 보기'; who.setAttribute('aria-label', `${a.name}, 이 사람 말 안 보기`); who.onclick = () => mute(a); }
     li.append(who, document.createTextNode(text)); addLine(li);
   }
@@ -1748,7 +1784,7 @@
     else if (m.t === 'start') startSoon(m.g === undefined ? 'luck' : String(m.g));
     else if (m.t === 'caught') { if (state === 'play' && phase !== 'intro' && !a.safe && !a.eye && !a.caught) catchOne(a); }
     else if (m.t === 'sit') sitOut(a, !!m.w);
-    else if (m.t === 'say') { const s = clean(tidy(String(m.s ?? '')).slice(0, RULE.chatMax)); if (s && clock - a.said > 0.4) { a.said = clock; Net.all({ t: 'say', i: a.id, s }, id); showSay(a, s); } }
+    else if (m.t === 'say') { const s = clean(tidy(String(m.s ?? '')).slice(0, RULE.chatMax)); a.talks = (a.talks ?? []).filter(t => clock - t < RULE.spam.within); if (s && a.talks.length <= RULE.spam.count) { a.talks.push(clock); Net.all({ t: 'say', i: a.id, s }, id); showSay(a, s); } }
     else if (m.t === 'emo') { const e = emojis[m.k]; if (e) { Net.all({ t: 'emo', i: a.id, k: m.k }, id); react(a, e.textContent); } }
     else if (m.t === 'more') { if (state === 'result') backToVillage(); }
   }
@@ -1881,7 +1917,7 @@
     netTick(dt); tickMove(dt); if (leaving) return; actors.forEach(a => { if (host && a.bot) think(a, dt); if (mine(a)) move(a, dt); else drift(a, dt); });
 
     moveShots(dt); $('toss').classList.toggle('is-cooling', !canToss(me)); $('bow').classList.toggle('is-cooling', !canBow(me)); if (lucky()) for (const a of actors) a.hpEl.classList.toggle('is-safe', a.team === 1 && a.guardT > 0);
-    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!mateOf(me) || !!me.box);
+    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!mateOf(me) || !!me.box); showSwap();
     if (state === 'free' || state === 'ready') for (const p of gifts()) if (p.visible) {
       const u = p.userData; u.t += dt;
       if (u.drop > 0 && (u.drop = max(0, u.drop - dt * 1.5)) === 0) { V.pop(u.x, 0.6, u.z); if (u.owner === me.id) beep(300, 0.1); }     // 하늘에서 떨어진다

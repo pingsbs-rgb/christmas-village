@@ -15,7 +15,7 @@ window.Net = (() => {
   const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   let client = null, ch = null, relay = null, on = {}, at = 0, since = 0, live = 0, timer = 0;
-  let host = false, hostId = null, relayT = 0, out = [], electing = false;
+  let host = false, hostId = null, relayT = 0, relayAt = 0, out = [], electing = false;
   const peers = new Map(), dead = new Map();               // dead: 대답이 없던 사람과 그 시각. 잠시 뒤 다시 살핀다. peers: 상대 id → { pc, dc, relay, heard }
 
   function library() {
@@ -173,7 +173,9 @@ window.Net = (() => {
   function pushRelay(to, text, kind) {
     if (kind === 's' || kind === 'p') out = out.filter(o => o[2] !== kind || o[0] !== to);          // 위치는 마지막 것만
     out.push([to, text, kind]);
-    if (!relayT) relayT = setTimeout(() => { relayT = 0; const m = out.map(o => [o[0], o[1]]); out = []; if (m.length) relay?.send({ type: 'broadcast', event: 'r', payload: { from: uid, m } }); }, Math.max(350, [...peers.values()].filter(p => p.relay).length * 200));
+    const now = kind === 'say' || kind === 'emo', wait = now ? 30 : Math.max(350, [...peers.values()].filter(p => p.relay).length * 200);      // 채팅과 이모지는 모으지 않고 바로 보낸다
+    if (now && relayT && relayAt) { clearTimeout(relayT); relayT = 0; }
+    if (!relayT) { relayAt = now ? 0 : 1; relayT = setTimeout(() => { relayT = 0; const m = out.map(o => [o[0], o[1]]); out = []; if (m.length) relay?.send({ type: 'broadcast', event: 'r', payload: { from: uid, m } }); }, wait); }
   }
 
   /* ---------- 보내기 ---------- */
