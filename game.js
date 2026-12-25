@@ -107,7 +107,7 @@
     candlecake:  { name: '촛불 생크림 케이크', slot: 'mask', high: 2.8, fx: 'slow', text: '촛불 꺼질까 봐 천천히 걸어요', say: '생일 아닌데…' },
     candlechoco: { name: '촛불 초코 케이크', slot: 'mask', high: 2.8, fx: 'slow', text: '촛불 꺼질까 봐 천천히 걸어요', say: '소원 빌어도 돼?' },
     apple:   { name: '한입 먹은 사과', slot: 'mask', high: 1.4, fx: 'pass', text: '이미 먹혀서 한 번은 봐줘요', say: '누가 나 먹었어' },
-    cherry:  { name: '체리 한 쌍', slot: 'mask', high: 2, text: '짝을 만나면 끝날 때까지 못 떨어져요', say: '내 짝은 어디에' },
+    cherry:  { name: '체리 한 쌍', slot: 'mask', high: 2, text: '짝을 만나면 딱 붙어 다녀요', say: '내 짝은 어디에' },
     popcorn: { name: '팝콘통', slot: 'body', fx: 'auto', text: '걸을 때마다 팝콘이 튀어요. 3D 안경은 덤!', say: '팝콘 먹을 사람?' },
     rice:    { name: '고봉밥', slot: 'head', tall: 1.2, high: 1.9, fx: 'slow', text: '밥 흘릴까 봐 천천히 걸어요', say: '밥은 먹고 다니냐' },
     egg:     { name: '계란후라이', slot: 'head', tall: 0.45, fx: 'slide', text: '기름이 많아 미끄러져요', say: '반숙이에요' },
@@ -728,7 +728,7 @@
     const worn = a.items.map(partOf), blind = a.items.some(k => BLIND.includes(k));
     const fits = k => { const p = partOf(k); return !skip.includes(k) && !worn.includes(p) && (!only || p === only) && !a.items.some(o => clash(k, o) || clash(o, k)) && (p === 'eyes' ? !blind : p === 'hold' ? true : p === 'all' ? !worn.includes('body') && !worn.includes('head') : !worn.includes('all')) && !(BLIND.includes(k) && worn.includes('eyes')); };
     const cherries = actors.filter(o => o.items.includes('cherry'));
-    if (cherries.length === 1 && cherries[0] !== a && fits('cherry')) return 'cherry';      // 체리는 꼭 둘이 된다
+    if (cherries.length === 1 && cherries[0] !== a && !a.solo && fits('cherry')) return 'cherry';      // 체리는 꼭 둘이 된다
     const can = Object.keys(GIFTS).filter(k => fits(k) && !(k === 'cherry' && cherries.length));
     const taken = new Set(actors.flatMap(o => o.items)), fresh = can.filter(k => !taken.has(k)), list = fresh.length ? fresh : can, kinds = [...new Set(list.map(k => GIFTS[k].of ?? k))], one = kinds[random() * kinds.length | 0], same = list.filter(k => (GIFTS[k].of ?? k) === one);       // 색만 다른 것(of)은 한 종류로 쳐서 너무 자주 안 나오게 한다
     return same[random() * same.length | 0];
@@ -750,7 +750,7 @@
   function callBox(a) {
     const say = t => tell(a, t);
     if (state !== 'free' && state !== 'ready' || a.dizzyT > 0) return;
-    if (mateOf(a)) return say('체리는 놀이가 끝나야 떨어져요');
+    const m = mateOf(a); if (m) { unpair(); a.solo = m.solo = true; tell(m, '짝꿍이 선물을 뽑아서 체리가 떨어졌어요'); if (m.bot) m.wantGift = 3 + random() * 3; }          // 체리도 뽑기로 벗을 수 있다. 다음 뽑기에서 또 체리가 되지 않게 solo로 적어둔다
     if (a.box) return say(a.box === 'any' ? '트리 옆 선물 상자부터 열어보세요' : '아까 나온 선물부터 열어보세요');
     const p = gifts().find(p => !p.visible); if (!p) return;
     // 보고 있는 쪽부터 빙 둘러 빈자리를 찾는다
@@ -785,12 +785,12 @@
   function unpair(rest = 8) { if (!pair) return; pair.forEach(a => { a.halfStem(true); a.loose = rest; }); pair = null; V.stem(null); }
   function link2(c) {
     pair = c; c.forEach(a => { a.halfStem(false); a.shake = 0.4; }); V.pop((c[0].x + c[1].x) / 2, 3.6, (c[0].z + c[1].z) / 2); beep(700, 0.1); beep(1050, 0.18, 0.08);
-    if (c.includes(me)) toast('체리가 붙었어요! 끝날 때까지 못 떨어져요');
+    if (c.includes(me)) toast(state === 'play' ? '체리가 붙었어요! 끝날 때까지 못 떨어져요' : '체리가 붙었어요! 뽑기를 누르면 떨어져요');
   }
   function tugCherries(dt) {
     const c = actors.filter(a => a.items.includes('cherry')); c.forEach(a => a.loose = max(0, a.loose - dt));
     if (host && pair && (c.length < 2 || !pair.every(a => c.includes(a)))) unpair();
-    if (host && !pair && c.length === 2 && (state === 'free' || state === 'ready' || state === 'play' && mode === 'rose') && c.every(a => !a.loose && !a.safe && !a.eye) && hypot(c[0].x - c[1].x, c[0].z - c[1].z) < ROPE.near) {
+    if (host && !pair && c.length === 2 && (state === 'free' || state === 'ready' || state === 'play' && mode === 'rose') && c.every(a => !a.loose && !a.safe && !a.eye && (state === 'play' || !a.box)) && hypot(c[0].x - c[1].x, c[0].z - c[1].z) < ROPE.near) {
       link2(c); if (c[0].bot && c[1].bot) speak(c[0], '우리 붙었어!');
     }
     if (!pair) return;
@@ -1123,8 +1123,8 @@
     // 흰 테두리와 날짜를 넣은 한 장으로 만든다
     const c = document.createElement('canvas'), g = c.getContext('2d'), d = new Date(), day = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     c.width = 1536; c.height = 1296; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(shot, 48, 48);
-    g.fillStyle = '#2B2F5A'; g.textBaseline = 'middle'; g.font = '500 46px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.fillText('크리스마스 마을', 56, 1213); g.font = '500 38px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.textAlign = 'right'; g.fillText(day, 1480, 1213);
-    album = { canvas: c, name: `크리스마스 마을 ${day.replaceAll('.', '-')}.png` };
+    g.fillStyle = '#2B2F5A'; g.textBaseline = 'middle'; g.font = '500 46px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.fillText('프롭즈 · 크리스마스 마을', 56, 1213); g.font = '500 38px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.textAlign = 'right'; g.fillText(day, 1480, 1213);
+    album = { canvas: c, name: `프롭즈 크리스마스 마을 ${day.replaceAll('.', '-')}.png` };
     $('shot').src = shot.toDataURL('image/jpeg', 0.92); $('shot-date').textContent = day; $('shot').alt = `트리 앞에 모인 ${actors.length}명의 단체사진`;
     $('order').textContent = '찰칵!'; $('flash').classList.remove('is-on'); void $('flash').offsetWidth; $('flash').classList.add('is-on');
     setTimeout(() => { if (state !== 'result') return; $('banner').hidden = true; guide(''); toastT = 0; show(''); viewing = true; $('hud').classList.add('is-result'); $('result').hidden = false; $('result').focus({ preventScroll: true }); }, V.calm.matches ? 300 : 900);
@@ -1155,7 +1155,7 @@
   $('pick-no').addEventListener('click', () => { if ($('pick-help').hidden) $('pick').close(); else helpPick(false); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { $('pick').close(); if (host) startSoon(b.dataset.game); else Net.toHost({ t: 'start', g: b.dataset.game }); }));
   /* 선물 뽑기. 원스토어에서만 횟수가 있다: 다 쓰면 기다리거나, 한 판 끝내거나, 광고를 본다 (횟수는 onestore.js) */
-  const shop = () => window.OneStore?.gift, canBox = () => (state === 'free' || state === 'ready') && me.dizzyT <= 0 && !mateOf(me) && !me.box && gifts().some(p => !p.visible);
+  const shop = () => window.OneStore?.gift, canBox = () => (state === 'free' || state === 'ready') && me.dizzyT <= 0 && !me.box && gifts().some(p => !p.visible);
   let boxAt = -9; const askBox = () => { boxAt = clock; if (host) callBox(me); else Net.toHost({ t: 'box' }); };
   $('swap').addEventListener('click', async () => {
     $('swap').blur(); const s = shop(); if (!s?.on || !canBox()) { askBox(); return; }         // 지금 못 뽑는 때면 횟수를 쓰지 않고 이유만 알려준다
@@ -1570,14 +1570,14 @@
     netTick(dt); tickMove(dt); if (leaving) return; actors.forEach(a => { if (host && a.bot) think(a, dt); if (mine(a)) move(a, dt); else drift(a, dt); });
 
     moveShots(dt); $('toss').classList.toggle('is-cooling', !canToss(me));
-    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!mateOf(me) || !!me.box); showSwap();
+    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!me.box); showSwap();
     if (state === 'free' || state === 'ready') for (const p of gifts()) if (p.visible) {
       const u = p.userData; u.t += dt;
       if (u.drop > 0 && (u.drop = max(0, u.drop - dt * 1.5)) === 0) { V.pop(u.x, 0.6, u.z); if (u.owner === me.id) beep(300, 0.1); }     // 하늘에서 떨어진다
       p.position.set(u.x, u.drop > 0 ? 0.2 + u.drop * u.drop * 7 : V.calm.matches ? 0.1 : 0.2 + Math.abs(sin(u.t * 2.4)) * 0.4, u.z); p.rotation.y = V.calm.matches ? 0.5 : u.t * 0.9;
       if (u.drop > 0) continue;
-      const near = actors.filter(a => hypot(a.x - u.x, a.z - u.z) < RULE.pickRange && !isBusy(a)), a = near.find(a => canOpen(a, p) && !mateOf(a));
-      if (a) { if (host) openBox(a, p); } else if (near.includes(me) && toastT <= 0) toast(u.owner !== null && u.owner !== me.id ? `${byId(u.owner)?.name ?? '친구'}의 선물이에요` : mateOf(me) ? '체리는 놀이가 끝나야 떨어져요' : '선물은 하나씩! 뽑기를 누르면 새로 나와요');
+      const near = actors.filter(a => hypot(a.x - u.x, a.z - u.z) < RULE.pickRange && !isBusy(a)), a = near.find(a => canOpen(a, p));
+      if (a) { if (host) openBox(a, p); } else if (near.includes(me) && toastT <= 0) toast(u.owner !== null && u.owner !== me.id ? `${byId(u.owner)?.name ?? '친구'}의 선물이에요` : '선물은 하나씩! 뽑기를 누르면 새로 나와요');
     }
     if (state === 'ready') {
       startIn -= dt; const n = Math.ceil(startIn); if (n > 0 && n <= 3 && n !== lastCount) { lastCount = n; beep(620, 0.12); }

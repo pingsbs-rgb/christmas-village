@@ -105,7 +105,6 @@
     tteokguk: { name: '떡국 한 그릇', slot: 'head', tall: 1.2, fx: 'slow', text: '국물 쏟을까 봐 천천히 걸어요', say: '한 살 더 먹었어요' },
     okchun:  { name: '저승캔디', slot: 'head', tall: 1.2, text: '아무 효과 없지만 할머니 댁 맛이에요', say: '이거 진짜 먹는 거야?' },
     yakgwa:  { name: '약과 몸통', slot: 'body', fx: 'pass', text: '달콤해서 한 번은 봐줘요', say: '겉은 바삭 속은 촉촉' },
-    yut:     { name: '등에 멘 윷가락', slot: 'back', text: '아무 효과 없지만 던지고 싶어요', say: '모 나와라!' },
     tiger:   { name: '호랑이 옷', slot: 'set', high: 0.6, text: '아무 효과 없지만 용맹해요', say: '떡 하나 주면 안 잡아먹지' },
     magpie:  { name: '까치 옷', slot: 'set', fx: 'auto', high: 0.4, text: '설날이라 꽁지가 들썩여요', say: '까치 까치 왔어요' },
     longBlack: { name: '롱패딩', slot: 'set', fx: 'slow', high: 0.35, text: '김밥처럼 말려서 느려져요', say: '단체로 맞췄어요' },
@@ -128,7 +127,7 @@
     chestnutMask: { name: '알밤 탈', slot: 'mask', fx: 'slide', high: 1.3, text: '반질반질해서 미끄러져요', say: '꿀밤 아니고 알밤' },
     acornMask: { name: '도토리 탈', slot: 'mask', high: 1.6, text: '아무 효과 없지만 다람쥐가 쫓아와요', say: '묵이 되긴 싫어' },
     apple:   { name: '한입 먹은 사과', slot: 'mask', high: 1.4, fx: 'pass', text: '이미 먹혀서 한 번은 봐줘요', say: '누가 나 먹었어' },
-    cherry:  { name: '체리 한 쌍', slot: 'mask', high: 2, text: '짝을 만나면 끝날 때까지 못 떨어져요', say: '내 짝은 어디에' },
+    cherry:  { name: '체리 한 쌍', slot: 'mask', high: 2, text: '짝을 만나면 딱 붙어 다녀요', say: '내 짝은 어디에' },
     duvet:   { name: '두꺼운 솜이불', slot: 'set', fx: 'slow', high: 0.7, text: '이불 밖은 위험해서 천천히 걸어요', say: '5분만 더…' },
     jjinppang: { name: '찐빵 탈', slot: 'mask', fx: 'pass', high: 1.4, text: '이미 한 입 먹혀서 한 번은 봐줘요', say: '호호 불어 먹어요' },
     pom1: { name: '파란 지그재그 방울모자', slot: 'head', of: 'pom', tall: 1.4, text: '아무 효과 없지만 방울이 달랑거려요', say: '할머니가 떠주셨어' },
@@ -881,7 +880,7 @@
     const worn = a.items.map(partOf), blind = a.items.some(k => BLIND.includes(k));
     const fits = k => { const p = partOf(k); return !GIFTS[k].off && !skip.includes(k) && !worn.includes(p) && (!only || p === only) && !a.items.some(o => clash(k, o) || clash(o, k)) && (p === 'eyes' ? !blind : p === 'hold' ? true : p === 'all' ? !worn.includes('body') && !worn.includes('head') : !worn.includes('all')) && !(BLIND.includes(k) && worn.includes('eyes')); };
     const cherries = actors.filter(o => o.items.includes('cherry'));
-    if (cherries.length === 1 && cherries[0] !== a && fits('cherry')) return 'cherry';      // 체리는 꼭 둘이 된다
+    if (cherries.length === 1 && cherries[0] !== a && !a.solo && fits('cherry')) return 'cherry';      // 체리는 꼭 둘이 된다
     const can = Object.keys(GIFTS).filter(k => fits(k) && !(k === 'cherry' && cherries.length));
     const taken = new Set(actors.flatMap(o => o.items)), fresh = can.filter(k => !taken.has(k)), list = fresh.length ? fresh : can, kinds = [...new Set(list.map(k => GIFTS[k].of ?? k))], one = kinds[random() * kinds.length | 0], same = list.filter(k => (GIFTS[k].of ?? k) === one);       // 색만 다른 것(of)은 한 종류로 쳐서 너무 자주 안 나오게 한다
     return same[random() * same.length | 0];
@@ -903,7 +902,7 @@
   function callBox(a) {
     const say = t => tell(a, t);
     if (state !== 'free' && state !== 'ready' || a.dizzyT > 0) return;
-    if (mateOf(a)) return say('체리는 놀이가 끝나야 떨어져요');
+    const m = mateOf(a); if (m) { unpair(); a.solo = m.solo = true; tell(m, '짝꿍이 선물을 뽑아서 체리가 떨어졌어요'); if (m.bot) m.wantGift = 3 + random() * 3; }          // 체리도 뽑기로 벗을 수 있다. 다음 뽑기에서 또 체리가 되지 않게 solo로 적어둔다
     if (a.box) return say(a.box === 'any' ? '마당의 복주머니부터 열어보세요' : '아까 나온 선물부터 열어보세요');
     const p = gifts().find(p => !p.visible); if (!p) return;
     // 보고 있는 쪽부터 빙 둘러 빈자리를 찾는다
@@ -939,12 +938,12 @@
   function unpair(rest = 8) { if (!pair) return; pair.forEach(a => { a.halfStem(true); a.loose = rest; }); pair = null; V.stem(null); }
   function link2(c) {
     pair = c; c.forEach(a => { a.halfStem(false); a.shake = 0.4; }); V.pop((c[0].x + c[1].x) / 2, 3.6, (c[0].z + c[1].z) / 2); beep(700, 0.1); beep(1050, 0.18, 0.08);
-    if (c.includes(me)) toast('체리가 붙었어요! 끝날 때까지 못 떨어져요');
+    if (c.includes(me)) toast(state === 'play' ? '체리가 붙었어요! 끝날 때까지 못 떨어져요' : '체리가 붙었어요! 뽑기를 누르면 떨어져요');
   }
   function tugCherries(dt) {
     const c = actors.filter(a => a.items.includes('cherry')); c.forEach(a => a.loose = max(0, a.loose - dt));
     if (host && pair && (c.length < 2 || !pair.every(a => c.includes(a)))) unpair();
-    if (host && !pair && c.length === 2 && (state === 'free' || state === 'ready' || state === 'play' && mode === 'rose') && c.every(a => !a.loose && !a.safe && !a.eye) && hypot(c[0].x - c[1].x, c[0].z - c[1].z) < ROPE.near) {
+    if (host && !pair && c.length === 2 && (state === 'free' || state === 'ready' || state === 'play' && mode === 'rose') && c.every(a => !a.loose && !a.safe && !a.eye && (state === 'play' || !a.box)) && hypot(c[0].x - c[1].x, c[0].z - c[1].z) < ROPE.near) {
       link2(c); if (c[0].bot && c[1].bot) speak(c[0], '우리 붙었어!');
     }
     if (!pair) return;
@@ -1309,7 +1308,7 @@
   /* ---------- 썰매 축구 ----------
      둥근 빙판에서 공을 밀어 상대 골대에 넣는다. 공은 모두의 화면에서 똑같이 굴리고, 방장이 보낸 자리로 조금씩 맞춘다. 골은 방장이 정한다
      puck 공 (by 마지막으로 건드린 사람) · goals 점수 · scorer 골 넣은 사람 + 1 (자책골이면 음수) */
-  const puck = { x: 0, z: GOAL.cz, vx: 0, vz: 0, by: null }; let goals = [0, 0], scorer = 0, golden = false;
+  const puck = { x: 0, z: GOAL.cz, vx: 0, vz: 0, by: null }; let goals = [0, 0], scorer = 0; const lastGoal = () => goals[0] === GOAL.win - 1 && goals[1] === GOAL.win - 1;
   const ahead = t => t === 1 ? -1 : 1;                      // 이 팀이 공격하는 쪽 (z)
   function joinGoal(a, team) {
     a.team = 0; const n = actors.filter(o => o.team === team).length;
@@ -1323,7 +1322,7 @@
   function startGoal() {
     unpair(1e4); endUfo(); evenOut(); actors.forEach(a => { a.team = 0; });
     const mixed = actors.map(a => [a, random()]).sort((p, q) => p[1] - q[1]).map(p => p[0]); for (const a of [...mixed.filter(a => !a.bot), ...mixed.filter(a => a.bot)]) joinGoal(a, smaller());
-    goals = [0, 0]; scorer = 0; golden = false; gameLeft = GOAL.time; winner = 0; centerBall(); viewPlay(); setPhase('intro', 3.6);
+    goals = [0, 0]; scorer = 0; gameLeft = 1; winner = 0; centerBall(); viewPlay(); setPhase('intro', 3.6);
   }
   function centerBall() { Object.assign(puck, { x: 0, z: GOAL.cz, vx: 0, vz: 0, by: null }); }
   function restart() { centerBall(); for (const t of [1, 2]) players().filter(a => a.team === t).sort(() => random() - 0.5).forEach(kickoff); setPhase('intro', GOAL.ready); }
@@ -1336,8 +1335,8 @@
   // 단계가 바뀔 때: 준비(intro), 경기(fight), 골(cheer)
   function viewKick(p) {
     $('banner').hidden = false; lastCount = 0;
-    if (p === 'intro') $('order').textContent = golden ? '골든골!' : '준비…';
-    else if (p === 'fight') { $('order').textContent = '시작!'; beep(880, 0.3); if (!me.eye) guide(golden ? '먼저 넣는 팀이 이겨요!' : ''); }
+    if (p === 'intro') $('order').textContent = lastGoal() ? '마지막 골!' : '준비…';
+    else if (p === 'fight') { $('order').textContent = '시작!'; beep(880, 0.3); if (!me.eye) guide(lastGoal() ? '먼저 넣는 팀이 이겨요!' : ''); }
     else {
       const by = byId(abs(scorer) - 1), s = puck.z < GOAL.cz ? -1 : 1; $('order').textContent = `${scorer < 0 ? '자책골!' : '골!'} ${goals[0]} : ${goals[1]}`; for (const x of [-2.4, 0, 2.4]) V.burst(x, 2.4, GOAL.cz + s * GOAL.line); [659, 784, 988, 1319].forEach((hz, i) => beep(hz, 0.22, i * 0.1));
       if (by) toast(scorer < 0 ? `앗, ${by.name}의 자책골…` : `${by.name} 골!`);
@@ -1380,21 +1379,20 @@
     if ((a.toss -= dt) < 0) { a.toss = (8 + random() * 10) * CROWD; const t = players().filter(o => o.team !== a.team && o.guardT <= 0 && gap(o, a) > 2.5 && gap(o, a) < TOSS.range)[0]; if (t) toss(a, t); }
   }
   function tickGoal(dt) {
-    phaseT += dt; if (phase === 'fight') gameLeft = max(0, gameLeft - dt);
+    phaseT += dt;
     if (phase === 'intro') { const n = Math.ceil(phaseLen - phaseT); if (phaseT > 0.6 && n !== lastCount && n > 0 && n <= 3) { lastCount = n; $('order').textContent = n; beep(620, 0.12); } }
     else if (phase === 'fight' && phaseT > 0.9 && !$('banner').hidden) { $('banner').hidden = true; showGoal(); }
-    const s = Math.ceil(gameLeft), t = `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; if ($('score-time').textContent !== t) $('score-time').textContent = t;
+    if ($('score-time').textContent !== ':') $('score-time').textContent = ':';
     const b = clock - me.pushAt, now = canPush(me) && b >= SLED.beat[0] && b <= SLED.beat[1]; $('push').classList.toggle('is-now', now); $('push').classList.toggle('is-cooling', !canPush(me)); $('push').style.setProperty('--beat', `${Math.round(min(1, b / SLED.beat[0]) * 100)}%`);
     if (phase !== 'intro') { if (phase === 'fight') for (const a of actors) if (!a.eye && a.team) shove(a); for (let k = 0; k < 2; k++) if (window.Goal.roll(puck, dt / 2) > 4) beep(420, 0.05); }
     V.rink.place(puck.x, puck.z);
     if (!host) return;
     if (phase === 'intro') { if (phaseT >= phaseLen) setPhase('fight', 20); return; }
-    if (phase === 'cheer') { if (phaseT >= phaseLen) { if (golden || gameLeft === 0) endGoal(); else restart(); } return; }
+    if (phase === 'cheer') { if (phaseT >= phaseLen) { if (max(...goals) >= GOAL.win) endGoal(); else restart(); } return; }
     if (abs(puck.z - GOAL.cz) > GOAL.line + 0.45 && abs(puck.x) < GOAL.mouth) {
       const t = puck.z < GOAL.cz ? 1 : 2; goals[t - 1]++; scorer = puck.by ? (puck.by.team === t ? 1 : -1) * (puck.by.id + 1) : 0; actors.forEach(a => { a.goal = null; }); setPhase('cheer', GOAL.cheer); return;
     }
     const left = t => players().some(a => a.team === t); if (!players().some(a => !a.bot) || !left(1) || !left(2)) { endGoal(); return; }
-    if (gameLeft === 0) { if (goals[0] === goals[1] && !golden) { golden = true; gameLeft = GOAL.extra; restart(); } else endGoal(); }
   }
   function endGoal() {
     winner = goals[0] > goals[1] ? 1 : goals[1] > goals[0] ? 2 : 0; startIn = 3.8; viewGoalOver(); const lost = winner ? players().filter(a => a.team === 3 - winner) : [];
@@ -1407,7 +1405,7 @@
   }
   // 친구 화면: 방장이 보낸 공과 점수
   function readGoal(s) {
-    if (Array.isArray(s.gs)) { const [a, b, c] = s.gs.map(v => num(v, -99, 99) | 0); scorer = c; golden = !!s.gd; if (a !== goals[0] || b !== goals[1]) { goals = [a, b]; if (state === 'play') showGoal(); } }
+    if (Array.isArray(s.gs)) { const [a, b, c] = s.gs.map(v => num(v, -99, 99) | 0); scorer = c; if (a !== goals[0] || b !== goals[1]) { goals = [a, b]; if (state === 'play') showGoal(); } }
     if (!Array.isArray(s.bl)) return; const [x, z, vx, vz] = s.bl.map((v, i) => num(v, i > 1 ? -60 : -300, i > 1 ? 60 : 300) ?? 0), ex = x + vx * 0.05 - puck.x, ez = z + vz * 0.05 - puck.z, far = hypot(ex, ez) > 4 || s.ph !== 'fight', k = far ? 1 : 0.35;
     puck.x += ex * k; puck.z += ez * k; puck.vx += (vx - puck.vx) * (far ? 1 : 0.6); puck.vz += (vz - puck.vz) * (far ? 1 : 0.6);
   }
@@ -1564,8 +1562,8 @@
     // 흰 테두리와 날짜를 넣은 한 장으로 만든다
     const c = document.createElement('canvas'), g = c.getContext('2d'), d = new Date(), day = `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
     c.width = 1536; c.height = 1296; g.fillStyle = '#FFFFFF'; g.fillRect(0, 0, c.width, c.height); g.drawImage(shot, 48, 48);
-    g.fillStyle = '#2B2F5A'; g.textBaseline = 'middle'; g.font = '500 46px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.fillText('새해 마을', 56, 1213); g.font = '500 38px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.textAlign = 'right'; g.fillText(day, 1480, 1213);
-    album = { canvas: c, name: `새해 마을 ${day.replaceAll('.', '-')}.png` };
+    g.fillStyle = '#2B2F5A'; g.textBaseline = 'middle'; g.font = '500 46px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.fillText('프롭즈 · 새해 마을', 56, 1213); g.font = '500 38px SungkokSemiSerif, "Malgun Gothic", sans-serif'; g.textAlign = 'right'; g.fillText(day, 1480, 1213);
+    album = { canvas: c, name: `프롭즈 새해 마을 ${day.replaceAll('.', '-')}.png` };
     $('shot').src = shot.toDataURL('image/jpeg', 0.92); $('shot-date').textContent = day; $('shot').alt = `마당에 모인 ${actors.length}명의 단체사진`;
     $('order').textContent = '찰칵!'; $('flash').classList.remove('is-on'); void $('flash').offsetWidth; $('flash').classList.add('is-on');
     setTimeout(() => { if (state !== 'result') return; $('banner').hidden = true; guide(''); toastT = 0; show(''); viewing = true; $('hud').classList.add('is-result'); $('result').hidden = false; $('result').focus({ preventScroll: true }); }, V.calm.matches ? 300 : 900);
@@ -1596,7 +1594,7 @@
   $('pick-no').addEventListener('click', () => { if ($('pick-help').hidden) $('pick').close(); else helpPick(false); });
   document.querySelectorAll('[data-game]').forEach(b => b.addEventListener('click', () => { $('pick').close(); if (host) startSoon(b.dataset.game); else Net.toHost({ t: 'start', g: b.dataset.game }); }));
   /* 선물 뽑기. 원스토어에서만 횟수가 있다: 다 쓰면 기다리거나, 한 판 끝내거나, 광고를 본다 (횟수는 onestore.js) */
-  const shop = () => window.OneStore?.gift, canBox = () => (state === 'free' || state === 'ready') && me.dizzyT <= 0 && !mateOf(me) && !me.box && gifts().some(p => !p.visible);
+  const shop = () => window.OneStore?.gift, canBox = () => (state === 'free' || state === 'ready') && me.dizzyT <= 0 && !me.box && gifts().some(p => !p.visible);
   let boxAt = -9; const askBox = () => { boxAt = clock; if (host) callBox(me); else Net.toHost({ t: 'box' }); };
   $('swap').addEventListener('click', async () => {
     $('swap').blur(); const s = shop(); if (!s?.on || !canBox()) { askBox(); return; }         // 지금 못 뽑는 때면 횟수를 쓰지 않고 이유만 알려준다
@@ -1789,7 +1787,7 @@
     else if (m.t === 'more') { if (state === 'result') backToVillage(); }
   }
   function snap() {
-    return { t: 's', mv: mv ? [r2(mv.t), mv.by] : 0, mc: r2(mvCool), gm: mode, w: winner, po: pot, ...(mode === 'goal' ? { bl: [r2(puck.x), r2(puck.z), r2(puck.vx), r2(puck.vz)], gs: [...goals, scorer], gd: golden ? 1 : 0 } : {}), st: state, n: phaseN, ph: phase, pt: r2(phaseT), pl: r2(phaseLen), gl: r2(gameLeft), si: r2(startIn), ct: r2(photoT), rg: V.RING, o: state === 'photo' || state === 'result' ? order : 0, pr: pair ? pair.map(a => a.id) : 0,
+    return { t: 's', mv: mv ? [r2(mv.t), mv.by] : 0, mc: r2(mvCool), gm: mode, w: winner, po: pot, ...(mode === 'goal' ? { bl: [r2(puck.x), r2(puck.z), r2(puck.vx), r2(puck.vz)], gs: [...goals, scorer] } : {}), st: state, n: phaseN, ph: phase, pt: r2(phaseT), pl: r2(phaseLen), gl: r2(gameLeft), si: r2(startIn), ct: r2(photoT), rg: V.RING, o: state === 'photo' || state === 'result' ? order : 0, pr: pair ? pair.map(a => a.id) : 0,
       g: gifts().flatMap((p, i) => p.visible ? [[i, r2(p.userData.x), r2(p.userData.z), p.userData.owner ?? -1]] : []),
       a: actors.map(a => [a.id, r2(a.x), r2(a.z), r2(a.dir % (PI * 2)), a.trying ? 1 : 0, a.safe ? 1 : 0, a.warp, a.box === 'any' ? -2 : a.box ? gifts().indexOf(a.box) : -1, a.items.join('.'), a.eye, a.team, a.hp, a.ice ? 1 : 0]) };
   }
@@ -1917,14 +1915,14 @@
     netTick(dt); tickMove(dt); if (leaving) return; actors.forEach(a => { if (host && a.bot) think(a, dt); if (mine(a)) move(a, dt); else drift(a, dt); });
 
     moveShots(dt); $('toss').classList.toggle('is-cooling', !canToss(me)); $('bow').classList.toggle('is-cooling', !canBow(me)); if (lucky()) for (const a of actors) a.hpEl.classList.toggle('is-safe', a.team === 1 && a.guardT > 0);
-    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!mateOf(me) || !!me.box); showSwap();
+    tickIdle(dt); tickUfo(dt); tugCherries(dt); $('swap').classList.toggle('is-off', !!me.box); showSwap();
     if (state === 'free' || state === 'ready') for (const p of gifts()) if (p.visible) {
       const u = p.userData; u.t += dt;
       if (u.drop > 0 && (u.drop = max(0, u.drop - dt * 1.5)) === 0) { V.pop(u.x, 0.6, u.z); if (u.owner === me.id) beep(300, 0.1); }     // 하늘에서 떨어진다
       p.position.set(u.x, u.drop > 0 ? 0.2 + u.drop * u.drop * 7 : V.calm.matches ? 0.1 : 0.2 + Math.abs(sin(u.t * 2.4)) * 0.4, u.z); p.rotation.y = V.calm.matches ? 0.5 : u.t * 0.9;
       if (u.drop > 0) continue;
-      const near = actors.filter(a => hypot(a.x - u.x, a.z - u.z) < RULE.pickRange && !isBusy(a)), a = near.find(a => canOpen(a, p) && !mateOf(a));
-      if (a) { if (host) openBox(a, p); } else if (near.includes(me) && toastT <= 0) toast(u.owner !== null && u.owner !== me.id ? `${byId(u.owner)?.name ?? '친구'}의 선물이에요` : mateOf(me) ? '체리는 놀이가 끝나야 떨어져요' : '선물은 하나씩! 뽑기를 누르면 새로 나와요');
+      const near = actors.filter(a => hypot(a.x - u.x, a.z - u.z) < RULE.pickRange && !isBusy(a)), a = near.find(a => canOpen(a, p));
+      if (a) { if (host) openBox(a, p); } else if (near.includes(me) && toastT <= 0) toast(u.owner !== null && u.owner !== me.id ? `${byId(u.owner)?.name ?? '친구'}의 선물이에요` : '선물은 하나씩! 뽑기를 누르면 새로 나와요');
     }
     if (state === 'ready') {
       startIn -= dt; const n = Math.ceil(startIn); if (n > 0 && n <= 3 && n !== lastCount) { lastCount = n; beep(620, 0.12); }
