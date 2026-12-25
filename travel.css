@@ -224,5 +224,5 @@
 .toss:is(.toss--up, .toss--ice) { background: rgba(112, 58, 206, 0.8); }
 .toss.toss--push:not(.is-now) { background: linear-gradient(90deg, rgba(240, 120, 40, 0.9) var(--beat), rgba(214, 30, 62, 0.8) var(--beat)); }
 .toss.is-cooling { opacity: 0.7; }
-.toss kbd { padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #2B2F5A; text-shadow: none; opacity: 1; }
+.toss kbd { color: inherit; opacity: 1; }
 .toss .toss__ball { padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }
