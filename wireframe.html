@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>크리스마스 마을 와이어프레임 (PC 웹)</title>
+<style>
+  :root { --ink:#333; --sub:#595959; --line:#767676; --fill:#e4e4e4; --paper:#fff; --dark:#4a4a4a; }
+  * { box-sizing: border-box; margin: 0; }
+  body { padding: 32px; background: #f3f3f3; color: var(--ink); word-break: keep-all;
+    font: 400 16px/24px "NanumSquareRound", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+  .wrap { max-width: 1280px; margin: 0 auto; }
+  h1 { font-size: 28px; line-height: 36px; }
+  .item { margin-top: 56px; }
+  .item h2 { font-size: 20px; line-height: 28px; }
+  .goal { color: var(--sub); margin-bottom: 12px; }
+  .notes { margin-top: 12px; padding-left: 20px; }
+
+  /* 화면 틀: 1280 x 720. 좁은 창에서는 전체를 줄여서 보여줌 */
+  .screen { position: relative; width: 1280px; height: 720px; overflow: hidden;
+    background: var(--paper); border: 2px solid var(--ink); border-radius: 12px; }
+  @media (max-width: 1343px) { .screen { zoom: .75; } }
+  @media (max-width: 1023px) { .screen { zoom: .55; } }
+  @media (max-width: 767px) { body { padding: 16px; } .screen { zoom: .36; } }
+  @media (max-width: 480px) { .screen { zoom: .25; } }
+  .village { position: absolute; left: 200px; top: 95px; width: 880px; }
+  .dim::after { content: ""; position: absolute; inset: 0; background: rgba(0,0,0,.4); }
+  svg path, svg circle, svg rect { vector-effect: non-scaling-stroke; }
+  svg text { font: 700 5.5px "NanumSquareRound", "Malgun Gothic", sans-serif; fill: #333; text-anchor: middle; stroke: #fff; stroke-width: 2px; paint-order: stroke; }
+
+  /* 공통 요소 */
+  .btn { display: flex; align-items: center; justify-content: center; height: 52px; min-width: 120px; padding: 0 24px;
+    border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); font-weight: 700; }
+  .btn.main { background: var(--dark); color: #fff; }
+  .btn.off { background: var(--fill); border-color: var(--line); color: var(--sub); }
+  .icon { display: flex; align-items: center; justify-content: center; width: 48px; height: 48px; flex: none;
+    border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 13px; font-weight: 700; }
+  .panel { padding: 24px; border: 2px solid var(--ink); border-radius: 20px; background: var(--paper); }
+  .pill { display: flex; align-items: center; justify-content: center; white-space: nowrap; border: 2px solid var(--ink);
+    border-radius: 999px; background: var(--paper); font-size: 14px; line-height: 20px; font-weight: 700; }
+  .top-left, .top-right, .keys, .emoji, .toast, .banner, .chip { position: absolute; }
+  .top-left { top: 32px; left: 32px; height: 48px; padding: 0 16px; gap: 16px; }
+  .top-right { top: 32px; right: 32px; display: flex; gap: 12px; }
+  .keys { left: 32px; bottom: 32px; height: 48px; padding: 0 20px; border-style: dashed; }
+  .emoji { right: 32px; bottom: 32px; padding: 8px; gap: 12px; }
+  .toast { left: 50%; bottom: 24px; transform: translateX(-50%); height: 48px; padding: 0 20px; }
+  .banner { top: 16px; left: 50%; transform: translateX(-50%); height: 72px; min-width: 480px; padding: 0 32px;
+    font-size: 40px; line-height: 48px; font-weight: 800; }
+  .banner i { font-style: normal; color: #949494; }
+  .banner.stop { background: var(--dark); color: #fff; }
+  .chip { top: 96px; left: 50%; transform: translateX(-50%); height: 36px; padding: 0 12px; background: var(--fill); }
+  .center { position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 320px; text-align: center; }
+  .center.wide { width: 400px; }
+  .center h3 { font-size: 28px; line-height: 36px; }
+  .center p { margin: 8px 0 24px; }
+  .img { display: flex; align-items: center; justify-content: center; border: 2px dashed var(--line); background: var(--fill); color: var(--sub); }
+  .gift { width: 160px; height: 160px; margin: 0 auto 16px; border-radius: 12px; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  /* S01 */
+  .s01 { display: grid; grid-template-columns: 1fr 400px; align-items: center; gap: 48px; padding: 32px 96px 32px 64px; }
+  .s01 svg { width: 100%; }
+  .s01 h3 { font-size: 28px; line-height: 36px; }
+  .s01 .lead { margin: 8px 0 32px; }
+  .field-head { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; line-height: 20px; font-weight: 700; }
+  .input { display: flex; align-items: center; height: 52px; padding: 0 16px; border: 2px solid var(--line); border-radius: 12px; color: var(--sub); }
+  .rule { margin: 16px 0 24px; padding: 12px 16px; border-radius: 12px; background: var(--fill); font-weight: 700; text-align: center; }
+
+  /* S05 */
+  .result { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 512px; }
+  .photo { padding: 14px 14px 0; border: 2px solid var(--ink); border-radius: 12px; }
+  .photo .img { height: 360px; }
+  .cap { display: flex; align-items: center; justify-content: space-between; height: 56px; font-size: 14px; font-weight: 700; }
+  .result .pair { margin-top: 24px; }
+</style>
+</head>
+<body>
+<!-- 반복해서 쓰는 그림 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="ground" stroke="#333" stroke-width="2" stroke-linejoin="round">
+      <path d="M24 150 L180 228 L336 150 V170 L180 248 L24 170Z" fill="#c9c9c9"/>
+      <path d="M180 72 L336 150 L180 228 L24 150Z" fill="#f6f6f6"/>
+      <g fill="#e4e4e4">
+        <path d="M44 138 V104 L60 88 L76 104 V122Z"/><path d="M84 118 V80 L101 63 L118 80 V101Z"/>
+        <path d="M126 97 V58 L143 42 L160 58 V80Z"/><path d="M200 80 V58 L217 42 L234 58 V97Z"/>
+        <path d="M242 101 V80 L259 63 L276 80 V118Z"/><path d="M284 122 V104 L300 88 L316 104 V138Z"/>
+      </g>
+    </g>
+    <g id="tree" stroke="#333" stroke-width="2" stroke-linejoin="round">
+      <path d="M180 60 L206 128 H154Z" fill="#c9c9c9"/><path d="M175 128h10v10h-10z" fill="#767676"/>
+    </g>
+    <g id="man" stroke="#333" stroke-width="2"><circle cx="0" cy="-20" r="9" fill="#fff"/><rect x="-7" y="-11" width="14" height="13" rx="5" fill="#fff"/></g>
+    <g id="box" stroke="#333" stroke-width="2"><path d="M-7 -12h14v12h-14z" fill="#fff"/><path d="M0 -12v12"/></g>
+  </defs>
+</svg>
+
+<main class="wrap">
+<header><h1>크리스마스 마을 와이어프레임</h1><p>PC 웹 1280 × 720px 기준. 구조와 기능만 보여주며 색과 그림은 확정 디자인이 아닙니다. 번호는 PRD.md의 기능 번호입니다.</p></header>
+<section class="item">
+<h2>S01 입장</h2>
+<p class="goal">10초 안에 규칙을 이해하고 들어간다</p>
+<div class="screen s01">
+<svg viewBox="0 30 360 230" role="img" aria-label="네모 마을 그림"><use href="#ground"/><use href="#tree"/><text x="180" y="175">네모 마을 그림 (낮)</text></svg>
+<div><h3>크리스마스 마을</h3><p class="lead">랜덤 선물 입고 무궁화꽃 한 판!</p>
+<div class="panel"><div class="field-head"><span>닉네임</span><span>0/8</span></div><div class="input">최대 8자</div>
+<p class="rule">뭘 받든 입어야 해요!</p><div class="btn off">입장하기</div></div></div>
+</div>
+<ul class="notes"><li>F01 닉네임 1~8자. 비어 있으면 버튼 비활성(지금 모습)</li><li>F02 규칙은 버튼 바로 위에서 알림</li><li>F03 입장하기 또는 Enter 키 → S02</li></ul>
+</section>
+<section class="item">
+<h2>S02 마을 (낮)</h2>
+<p class="goal">움직이는 법을 익히고 선물을 집는다</p>
+<div class="screen ">
+<svg class="village" viewBox="0 30 360 230" role="img" aria-label="마을, 트리, 선물, 캐릭터 4명"><use href="#ground"/><use href="#tree"/><use href="#box" transform="translate(150 143) scale(.7)"/><use href="#box" transform="translate(170 149) scale(.7)"/><use href="#box" transform="translate(190 149) scale(.7)"/><use href="#box" transform="translate(210 143) scale(.7)"/><use href="#man" transform="translate(90 165) scale(.7)"/><text x="90" y="141">봇 1</text><use href="#man" transform="translate(180 205) scale(.7)"/><text x="180" y="181">나</text><use href="#man" transform="translate(245 180) scale(.7)"/><text x="245" y="156">봇 2</text><use href="#man" transform="translate(290 158) scale(.7)"/><text x="290" y="134">봇 3</text></svg><div class="top-left pill"><span>4/4명</span><span>1:00</span></div><div class="top-right"><div class="icon">소리</div><div class="icon">나감</div></div><div class="keys pill">이동: 방향키 또는 W A S D</div><div class="emoji pill"><div class="icon">1</div><div class="icon">2</div><div class="icon">3</div><div class="icon">4</div></div><div class="toast pill">트리 밑 선물을 집어보세요</div>
+</div>
+<ul class="notes"><li>F07 선물에 다가가면 자동으로 집음 → S03</li><li>F08 60초가 지나면 선물이 날아와 입혀짐</li><li>F14 모두 입으면 5초 뒤 S04</li><li>F05 이동, F06 이름표, F09 이모지 4종, F25 소리, F26 나가기</li></ul>
+</section>
+<section class="item">
+<h2>S03 선물 강제 착용</h2>
+<p class="goal">놀라고 웃는다 (S02 위에 뜨는 카드)</p>
+<div class="screen dim">
+<svg class="village" viewBox="0 30 360 230" role="img" aria-label="뒤에 보이는 마을"><use href="#ground"/><use href="#tree"/></svg><div class="center panel"><div class="gift img">선물 그림</div><h3>쓰레기통 모자</h3><p>화면 가장자리가 어두워져요</p><div class="btn main">어쩔 수 없지</div></div>
+</div>
+<ul class="notes"><li>F11 카드가 뜰 때 이미 입혀져 있음. 닫기와 거절 없음</li><li>F12 그림, 이름, 효과 한 줄</li><li>F13 버튼, Enter 키 또는 4초 뒤 S02로 복귀</li></ul>
+</section>
+<section class="item">
+<h2>S04 무궁화꽃 · 움직여도 될 때</h2>
+<p class="goal">지금 움직여도 되는지 바로 안다</p>
+<div class="screen ">
+<svg class="village" viewBox="0 30 360 230" role="img" aria-label="뒤돌아선 눈사람과 트리로 가는 캐릭터"><use href="#ground"/><use href="#tree"/><g stroke="#333" stroke-width="2" fill="#fff"><circle cx="220" cy="126" r="11"/><circle cx="220" cy="110" r="7.5"/></g><text x="245" y="113">술래 (뒤)</text><use href="#man" transform="translate(110 178) scale(.7)"/><text x="110" y="154">봇 1</text><use href="#man" transform="translate(180 212) scale(.7)"/><text x="180" y="188">나</text><use href="#man" transform="translate(235 192) scale(.7)"/><text x="235" y="168">봇 2</text><use href="#man" transform="translate(285 166) scale(.7)"/><text x="285" y="142">봇 3</text></svg><div class="top-left pill"><span>4/4명</span><span>1:12</span></div><div class="top-right"><div class="icon">소리</div><div class="icon">나감</div></div><div class="banner pill"><span>무궁화꽃이 <i>피었습니다</i></span></div><div class="chip pill">[발자국] 지금이야!</div><div class="keys pill">이동: 방향키 또는 W A S D</div><div class="emoji pill"><div class="icon">1</div><div class="icon">2</div><div class="icon">3</div><div class="icon">4</div></div>
+</div>
+<ul class="notes"><li>F15 구호가 한 글자씩 나타남. 속도는 매번 다름</li><li>F18 트리에 닿거나 90초가 지나면 S05</li><li>F19 입은 선물에 따라 움직임이 달라짐</li></ul>
+</section>
+<section class="item">
+<h2>S04 무궁화꽃 · 멈춰야 할 때</h2>
+<p class="goal">술래가 돌아본 순간과 걸렸을 때</p>
+<div class="screen ">
+<svg class="village" viewBox="0 30 360 230" role="img" aria-label="돌아본 눈사람과 멈춘 캐릭터"><use href="#ground"/><use href="#tree"/><g stroke="#333" stroke-width="2" fill="#fff"><circle cx="220" cy="126" r="11"/><circle cx="220" cy="110" r="7.5"/></g><path d="M217 109h.1M223 109h.1" stroke="#333" stroke-width="5" stroke-linecap="round"/><text x="245" y="113">술래 (앞)</text><use href="#man" transform="translate(122 168) scale(.7)"/><text x="122" y="144">봇 1</text><use href="#box" transform="translate(180 192) scale(.7)"/><use href="#man" transform="translate(180 212) scale(.7)"/><text x="180" y="180">나</text><use href="#man" transform="translate(240 178) scale(.7)"/><text x="240" y="154">봇 2</text><use href="#man" transform="translate(283 160) scale(.7)"/><text x="283" y="136">봇 3</text></svg><div class="top-left pill"><span>4/4명</span><span>1:08</span></div><div class="top-right"><div class="icon">소리</div><div class="icon">나감</div></div><div class="banner stop pill">[손바닥] 멈춰!</div><div class="keys pill">이동: 방향키 또는 W A S D</div><div class="emoji pill"><div class="icon">1</div><div class="icon">2</div><div class="icon">3</div><div class="icon">4</div></div><div class="toast pill">걸렸다! 선물 하나 더!</div>
+</div>
+<ul class="notes"><li>F16 직접 조작해 움직이면 걸림. 0.3초 여유</li><li>F17 선물이 하나 더 쌓이고 출발선으로 이동</li><li>배너가 "멈춰!"일 때 상태 칩은 숨김</li></ul>
+</section>
+<section class="item">
+<h2>S05 단체사진 (밤)</h2>
+<p class="goal">웃긴 모습을 남기고 한 판 더 한다</p>
+<div class="screen ">
+<div class="top-right"><div class="icon">나감</div></div><div class="result"><div class="photo"><div class="img">불 켜진 트리 앞 단체사진</div><div class="cap"><span>크리스마스 마을</span><span>2026.12.23</span></div></div><div class="pair"><div class="btn main">사진 저장</div><div class="btn">한 판 더</div></div></div>
+</div>
+<ul class="notes"><li>F20 3초 뒤 자동 촬영한 다음의 모습</li><li>F21 이미지 파일로 저장 → "사진을 저장했어요"</li><li>F22 입은 옷 그대로 S02로</li></ul>
+</section>
+<section class="item">
+<h2>공통 · 나가기 확인</h2>
+<p class="goal">S02, S04, S05에서 나가기를 눌렀을 때</p>
+<div class="screen dim">
+<svg class="village" viewBox="0 30 360 230" role="img" aria-label="뒤에 보이는 마을"><use href="#ground"/><use href="#tree"/></svg><div class="center wide panel"><h3>나갈까요?</h3><p>나가면 선물이 사라져요.</p><div class="pair"><div class="btn main">더 놀기</div><div class="btn">나가기</div></div></div>
+</div>
+<ul class="notes"><li>F26 나가기 → S01. 입은 옷은 사라짐</li></ul>
+</section>
+</main>
+</body>
+</html>

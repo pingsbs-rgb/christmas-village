@@ -1,0 +1,228 @@
+/* 마을 옮겨 다니기. 두 마을이 같이 쓰는 파일. 색과 간격은 각 마을 style.css의 토큰을 쓴다 */
+
+/* 이동 화면 */
+.travel { position: fixed; inset: 0; z-index: 100; overflow: hidden; color: var(--color-text-on-dark); font: var(--text-body); text-align: center; }
+.travel[data-to="newyear"] { background: linear-gradient(#141B45, #2F3C7C 46%, #8A6FA8 74%, #F3A98C 88%); }
+.travel[data-to="christmas"] { background: linear-gradient(#34417F, #6C6DB0 42%, #C98FB4 72%, #FFD3C4 90%); }
+.travel.is-coming { animation: travel-in 800ms cubic-bezier(0.5, 0, 0.2, 1) both; }
+.travel.is-gone { pointer-events: none; animation: travel-out 800ms cubic-bezier(0.6, 0, 0.4, 1) both; }
+@keyframes travel-in { from { clip-path: circle(0 at 50% 60%); } to { clip-path: circle(120vmax at 50% 60%); } }
+@keyframes travel-out { from { clip-path: circle(120vmax at 50% 60%); } to { clip-path: circle(0 at 50% 60%); } }
+.is-traveling { overflow: hidden; }
+.travel__moon { position: absolute; right: 14%; top: 10%; width: 132px; height: 132px; background: center / contain no-repeat; }
+.travel__moon::before { content: ""; position: absolute; inset: -90%; z-index: -1; background: radial-gradient(closest-side, rgba(255, 232, 180, 0.42), rgba(255, 226, 170, 0.14) 55%, transparent); }
+[data-to="newyear"] .travel__moon { background-image: url("travel/newyear-sky.webp"); }
+[data-to="christmas"] .travel__moon { width: 104px; height: 104px; background-image: url("travel/christmas-sky.webp"); }
+.travel__snow { position: absolute; top: -12px; width: var(--s); height: var(--s); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 35%, #D3D2EC); animation: travel-snow var(--d) linear var(--w) infinite; will-change: transform; }
+@keyframes travel-snow { to { transform: translate(40px, calc(100vh + 24px)); } }
+/* 게임의 3D 모델을 찍은 그림. 1600px마다 이어진다. 먼 산은 천천히, 가까운 마을은 빨리 흘러 깊이가 생긴다 */
+.travel__hills, .travel__road { position: absolute; left: 0; bottom: 0; width: calc(100% + 1600px); background: 0 100% / 1600px 100% repeat-x; will-change: transform; }
+.travel__hills { bottom: 72px; height: 320px; animation: travel-road 90s linear infinite; }
+.travel__road { height: 360px; animation: travel-road 30s linear infinite; }
+[data-to="newyear"] .travel__hills { background-image: url("travel/newyear-far.webp"); }
+[data-to="newyear"] .travel__road { background-image: url("travel/newyear-near.webp"); }
+[data-to="christmas"] .travel__hills { background-image: url("travel/christmas-far.webp"); }
+[data-to="christmas"] .travel__road { background-image: url("travel/christmas-near.webp"); }
+@keyframes travel-road { to { transform: translateX(-1600px); } }
+.travel__text { position: absolute; top: 20%; right: 16px; left: 16px; display: grid; justify-items: center; gap: var(--space-2); }
+.travel__title { font: 800 40px/52px var(--font-family); }
+.travel__title, .travel__word { text-shadow: 0 2px 10px rgba(43, 47, 90, 0.45); }
+.travel__word { font: var(--text-button); }
+.travel__tip { margin-top: var(--space-4); padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: rgba(43, 47, 90, 0.55); font: var(--text-label); }
+@media (max-width: 767px) { .travel__title { font-size: 28px; line-height: 38px; } .travel__moon { top: 5%; right: 8%; width: 72px; height: 72px; } }
+@media (prefers-reduced-motion: reduce) { .travel.is-coming { animation: travel-show 200ms both; } .travel.is-gone { animation: travel-show 200ms reverse both; } .travel__snow { display: none; } .travel__hills, .travel__road { animation: none; } }
+@keyframes travel-show { from { opacity: 0; } to { opacity: 1; } }
+
+/* 마을에서: 누가 바꾸려는지 알리고, 아무나 취소할 수 있다 */
+.moving { position: absolute; top: 92px; left: 50%; display: flex; align-items: center; gap: var(--space-3); max-width: calc(100% - 32px); min-height: 56px; padding: 6px 6px 6px 20px; transform: translateX(-50%); border-radius: var(--radius-pill); background: var(--color-panel); color: var(--color-text-on-dark); font: var(--text-button); white-space: nowrap; box-shadow: 0 0 0 2px var(--color-accent), var(--shadow-panel); }
+.moving[hidden], .actions .button[hidden] { display: none; }
+.moving b { min-width: 44px; color: var(--color-accent); font-variant-numeric: tabular-nums; }
+.moving .button { min-width: 0; height: 44px; padding: 0 var(--space-4); pointer-events: auto; }
+/* 마을 바꾸기: 소리 버튼 왼쪽 */
+.corner { align-items: center; }
+.corner .button { white-space: nowrap; box-shadow: var(--shadow-float); }
+[data-screen="s02"] .corner .button { pointer-events: auto; }
+.corner .button:focus-visible { box-shadow: var(--focus-ring); }
+.corner .button[hidden] { display: none; }
+.corner .button:disabled { cursor: not-allowed; font-variant-numeric: tabular-nums; }
+@media (max-width: 767px) { .corner .button { position: absolute; top: 120px; right: 0; } }
+@media (max-width: 767px) { .moving { top: 136px; padding-left: 14px; font: var(--text-label); white-space: normal; } }
+
+/* 마을 화면의 버튼 셋(게임 고르기, 뽑기, 마을 바꾸기): 글자는 흰색 100%, 배경은 50%. 올리면 진핑크, 누르면 더 진한 핑크 */
+:is(#again, #swap, #move) { --fill: 61, 66, 117; min-width: 0; height: 44px; padding: 0 var(--space-4); border: 0; background: rgba(var(--fill), 0.5); color: #FFFFFF; font-weight: 400; opacity: 1; transition: background var(--motion-fast), color var(--motion-fast); }
+#again { --fill: 214, 51, 108; }
+#swap { display: flex; align-items: center; justify-content: center; gap: var(--space-2); }
+#move { height: 40px; padding: 0 var(--space-2); font-size: 14px; line-height: 20px; }
+@media (hover: hover) { :is(#again, #swap, #move):hover:not(:disabled) { background: var(--color-primary); } }
+:is(#again, #swap, #move):active:not(:disabled) { background: var(--color-primary-hover); transform: none; }
+
+/* 게임 고르기: 이벤트 표시 */
+.game { position: relative; }
+.game__event { position: absolute; top: -12px; padding: 2px 10px; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-text-on-light); font: var(--text-name); white-space: nowrap; }
+.game[hidden] { display: none; }
+.pick__list { row-gap: var(--space-4); margin-top: var(--space-4); }
+.pick__list:has([data-go]:not([hidden])) { grid-template-columns: repeat(4, 1fr); }
+.pick:has([data-go]:not([hidden])) { width: min(720px, calc(100vw - 32px)); }
+@media (max-width: 767px) { .pick__list:has([data-go]:not([hidden])) { grid-template-columns: 1fr 1fr; } }
+/* 채널 목록: 지금 어느 마을인지 */
+.channel__where { margin-left: var(--space-2); color: var(--color-accent); font: var(--text-name); }
+/* 새해 마을이 열린 뒤 크리스마스 입장 화면의 안내판 */
+.soon.is-open { border-style: solid; opacity: 1; } .soon.is-open .soon__lock { display: none; } .soon.is-open { grid-template-columns: 1fr auto; }
+.soon__go { height: 44px; padding: 0 20px; border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-text-on-light); font: var(--text-button); cursor: pointer; }
+.soon__go:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* 제목, 이동 화면, 안내 글은 성곡 세미세리프. 굵기가 하나뿐이다 */
+.title, .lead, .stage__status, .travel, .travel__title, .travel__word, .travel__tip, .toast, .banner, .chip, .moving, .reveal__text, .photo__cap { font-family: var(--font-story); }
+/* 무궁화꽃 구호: 흰 글자가 왼쪽부터 진핑크로 차오른다. 진핑크는 배너 위에서 어두워 보여서 흰 테두리를 두른다 */
+.banner i, .banner i.is-on { position: relative; color: rgba(255, 255, 255, 0.72); }
+.banner i::after { content: attr(data-c); position: absolute; inset: 0; color: var(--color-primary); text-shadow: 0 2px 0 #FFFFFF, 0 -2px 0 #FFFFFF, 2px 0 0 #FFFFFF, -2px 0 0 #FFFFFF, 1.5px 1.5px 0 #FFFFFF, -1.5px 1.5px 0 #FFFFFF, 1.5px -1.5px 0 #FFFFFF, -1.5px -1.5px 0 #FFFFFF; clip-path: inset(-8px calc(100% - var(--full, 0%)) -8px -2px); }
+.banner i[style*="--full: 0%"]::after { visibility: hidden; }
+.banner i[style*="--full: 100%"]::after { clip-path: inset(-8px -2px); }
+/* 작은 안내 글은 조금 키운다 */
+.toast, .chip, .reveal__text { font-size: 17px; line-height: 24px; }
+/* 위쪽 게임 안내 글: 바탕 40%, 글자 #DEDEDE 레귤러. 바탕이 옅어서 글자 둘레의 남색 번짐을 진하게 한다. 시작까지 남은 초의 숫자만 흰색. 배너의 큰 글씨(찰칵!, 3 2 1)는 흰색 */
+.hud .toast { background: rgba(43, 47, 90, 0.4); color: #DEDEDE; font-weight: 400; text-shadow: 0 0 1px var(--color-panel), 0 0 3px var(--color-panel), 0 0 6px var(--color-panel), 0 1px 4px var(--color-panel); }
+.toast b { color: #FFFFFF; font-weight: inherit; }
+/* "다가가면 열려요" 안내: 성곡체는 굵기가 하나뿐이라 채팅 글꼴의 레귤러를 쓴다 */
+.hud .toast.is-gift { font-family: var(--font-family); }
+.banner:not(.is-stop) strong { color: #FFFFFF; }
+.lead, .travel__word, .moving { font-size: 18px; line-height: 26px; }
+.travel__tip { font-size: 16px; line-height: 24px; }
+/* 글꼴 출처 표시 (성곡체 사용 조건) */
+.credit { margin-top: var(--space-3); color: var(--color-text-on-dark); font: 400 12px/16px var(--font-family); opacity: 0.8; }
+.credit a { color: inherit; }
+/* 입장 화면의 소리 버튼. 마을의 소리 버튼과 같은 모양 */
+.sound-entry { position: fixed; top: var(--space-8); right: var(--space-8); z-index: 2; }
+@media (max-width: 1023px) { .sound-entry { top: var(--space-4); right: var(--space-4); } }
+
+/* 폰: 게임 고르기, 뽑기, 구경하기를 보내기 버튼 바로 위에 작게 한 줄로. 채팅 기록은 그 위로 비켜 준다 */
+@media (max-width: 767px) {
+  .actions { top: auto; right: 24px; bottom: 72px; grid-auto-flow: column; gap: var(--space-2); transform: none; }
+  .actions :is(#again, #swap, #bench) { min-width: 0; height: 36px; padding: 0 var(--space-3); font-size: 14px; line-height: 20px; }
+  .actions #swap { gap: var(--space-1); }
+  body:not(.is-touch) .hud:has(#actions:not([hidden]), #bench:not([hidden])) .chat__form { margin-top: 44px; }
+  body:not(.is-touch) .hud:has(#actions:not([hidden]), #bench:not([hidden])) .emoji { bottom: 100px; }
+  .chat:has(#emoji:not([hidden])) .toss { visibility: hidden; }
+}
+
+/* 음성 채팅: 켜진 마이크는 초록으로, 말하는 사람은 머리 위 마이크로 보여준다 */
+#mic { position: absolute; right: calc(100% + var(--space-3)); bottom: var(--space-1); }      /* 채팅 입력칸 왼쪽 */
+@media (max-width: 600px) { #mic { right: auto; left: 0; bottom: var(--space-2); width: 40px; height: 40px; } .chat__form { margin-left: 48px; } }
+#mic[aria-pressed="true"] { background: var(--color-go); color: var(--color-text-on-light); }
+#mic[aria-pressed="true"] .icon { filter: none; }
+.voices { position: absolute; top: calc(var(--space-8) + var(--topbar-height) + var(--space-3)); left: var(--space-8); display: grid; justify-items: start; gap: var(--space-1); }
+.voices__chip { max-width: 160px; height: 28px; padding: 0 var(--space-3); overflow: hidden; border: 0; border-radius: var(--radius-pill); background: rgba(43, 47, 90, 0.72); color: #FFFFFF; font: var(--text-name); line-height: 28px; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; transition: background var(--motion-fast); }
+[data-screen="s02"] .voices__chip { pointer-events: auto; }
+.voices__chip.is-talking { background: var(--color-go); color: var(--color-text-on-light); }
+.voices__chip[aria-pressed="true"] { text-decoration: line-through; opacity: 0.6; }
+.voices__chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hud.is-result .voices { display: none; }
+.tag.is-talking::after { content: ""; width: 28px; height: 28px; border-radius: var(--radius-pill); background: var(--color-go) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232B2F5A' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='9' y='3' width='6' height='11' rx='3'/%3E%3Cpath d='M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3'/%3E%3C/svg%3E") center / 18px no-repeat; box-shadow: var(--shadow-float); }
+@media (max-width: 1023px) { .voices { top: 72px; left: var(--space-4); } }
+@media (max-width: 767px) { .voices { top: 232px; } }
+
+/* ---------- 버튼과 떠 있는 안내: 테두리 없음, 올리거나 누르면 진핑크 (두 마을 공통) ---------- */
+/* 터치할 때 브라우저가 덧칠하는 파란 네모를 끈다 */
+* { -webkit-tap-highlight-color: transparent; }
+:is(.button, .icon-button, .chat__send, .chat__emoji, .emoji button, .toss, .keys__tab, .game, .soon__go) { -webkit-user-select: none; user-select: none; transition: background var(--motion-fast), color var(--motion-fast); }
+.button { border-color: transparent; }
+[data-hour] :is(.topbar, .icon-button, .toast, .emoji, .toss, .banner:not(.is-stop)) { box-shadow: var(--shadow-float); }
+.score, .hearts, .role, .role[data-role] { box-shadow: var(--shadow-float); }
+@media (hover: hover) { :is(.button, .icon-button, .chat__send, .chat__emoji, .emoji button, .toss, .keys__tab, .game, .soon__go):hover:not(:disabled, #mic[aria-pressed="true"]) { border-color: transparent; background: var(--color-primary); color: #FFFFFF; } .button.button--primary:hover:not(:disabled, #mic[aria-pressed="true"]) { background: var(--color-primary-hover); } }
+:is(.button, .icon-button, .chat__send, .chat__emoji, .emoji button, .toss, .keys__tab, .game, .soon__go):active:not(:disabled, #none#none) { border-color: transparent; background: var(--color-primary-hover); color: #FFFFFF; }
+.button.button--primary:active:not(:disabled, #none#none) { background: var(--color-primary-pressed); }
+/* 키보드로 고를 때의 초점 표시는 남긴다 */
+[data-screen] :is(.icon-button, .toss):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+/* 채팅 기록: 이름과 대화는 흰색 100%. 바탕이 없으니 남색 번짐을 둘러 눈밭 위에서도 읽히게 한다. 글자는 굵게 */
+.chat .chat__log li, .chat .chat__log .chat__name { color: #FFFFFF; font-weight: 700; opacity: 1; }
+.chat .chat__log .chat__name--me { color: var(--color-accent); }
+/* 들어오고 나간 알림은 대화보다 살짝 흐리게 */
+.chat .chat__log .chat__note { opacity: 0.8; }
+.chat .chat__log li, .chat .chat__log .chat__name { text-shadow: 0 0 1px var(--color-panel), 0 0 2px var(--color-panel), 0 0 2px var(--color-panel), 0 0 3px var(--color-panel), 0 1px 4px var(--color-panel); }
+/* 채팅 입력칸과 버튼: 눈밭 위에서도 읽히게 바탕은 진한 남색 72%, 글자는 흰색 (대비 4.5:1 이상) */
+.chat__input, .chat__send, .chat__emoji { background: rgba(43, 47, 90, 0.72); color: #FFFFFF; }
+.chat__input { font-weight: 700; }
+.chat__input::placeholder { color: #FFFFFF; font-weight: 400; }
+.chat .chat__send { font-weight: 700; }
+
+/* ---------- 새해 마을 안내판: 바탕 50% ---------- */
+.soon { background: rgba(43, 47, 90, 0.5); }
+
+/* ---------- 우리끼리 방 (두 마을 공통) ---------- */
+/* 공개 / 비공개 탭. 고른 탭은 흰 글자와 밑줄 */
+.channels__tabs { display: grid; grid-template-columns: 1fr 1fr; margin-bottom: var(--space-1); border-bottom: 1px solid var(--color-border-on-dark); }
+.channels__tab { height: 40px; margin-bottom: -1px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; color: var(--color-text-on-dark); font: var(--text-label); font-weight: 400; cursor: pointer; transition: color var(--motion-fast), border-color var(--motion-fast); }
+.channels__tab[aria-selected="true"] { border-bottom-color: #FFFFFF; color: #FFFFFF; font-weight: 700; }
+@media (hover: hover) { .channels__tab:hover { color: #FFFFFF; } }
+.channels__tab:focus-visible { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
+/* 두 탭의 높이를 맞춰서 바꿀 때 아래가 움직이지 않게. 비공개가 많으면 안에서 굴린다 */
+.channels__list { display: grid; align-content: start; gap: var(--space-2); min-height: 160px; min-width: 0; }
+.channels__list[hidden] { display: none; }
+.channels__list--secret { max-height: 224px; margin: 0 -4px; padding: 0 4px; overflow-y: auto; }
+.channels__none { align-self: center; padding: 68px 0; color: var(--color-text-on-dark); font: 400 14px/20px var(--font-family); text-align: center; }
+.channels__none[hidden] { display: none; }
+.channel--secret { grid-template-columns: minmax(0, 1fr) auto auto; }
+.channel--make .channel__input:nth-of-type(2) { width: calc(100% - var(--space-4)); justify-self: start; margin-left: var(--space-4); padding-left: 0; border-top: 1px solid var(--color-border-on-dark); }
+.channel__input.channel__pin { height: 44px; border: var(--border-width) solid var(--color-accent); border-radius: var(--radius-sm); }
+.channel__title { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.channel__title > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel__lock { flex: none; color: var(--color-accent); }
+.channel--invited { grid-template-columns: minmax(0, 1fr) auto; border-color: var(--color-accent); background: var(--color-panel-raised); cursor: default; }
+.channel--make { display: block; padding: 0; border-style: dashed; }
+.channel--make[hidden] { display: none; }
+/* 이름을 쓰는 중: 노란 테두리 하나만. 커서가 보이니 바깥 초점 링은 겹쳐 두르지 않는다 */
+.channel--make.is-open { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-auto-rows: 44px; justify-items: end; gap: 0 var(--space-1); height: auto; box-shadow: none; padding-right: var(--space-2); border-style: solid; border-color: var(--color-accent); }
+.channel__new { width: 100%; height: 100%; padding: 0; border: 0; border-radius: 10px; background: none; color: inherit; font: inherit; cursor: pointer; }
+/* 올리거나 누르면 바탕은 그대로 두고 글자만 1.2배로 커지며 조금 밝아진다 */
+.channel__new span { display: inline-block; transition: transform var(--motion-fast) ease-out, color var(--motion-fast); }
+.channel__new:active span { color: #DDE2E8; transform: scale(1.2); }
+@media (hover: hover) { .channel__new:hover span { color: #DDE2E8; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { .channel__new span { transition: none; } }
+.channel__input { width: 100%; height: 100%; padding: 0 0 0 var(--space-4); border: 0; background: none; color: #FFFFFF; font: 400 16px/24px var(--font-family); }
+.channel__input:focus { outline: none; }
+.channel__input::placeholder { color: var(--color-text-on-dark); opacity: 1; }
+.channel__copy { height: 32px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-text-on-light); font: var(--text-name); white-space: nowrap; cursor: pointer; }
+.channel__bye { width: 28px; height: 40px; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: inherit; font: 400 20px/1 var(--font-family); cursor: pointer; }
+.channel__other { display: block; margin: var(--space-3) auto 0; padding: var(--space-2) var(--space-3); border: 0; border-radius: var(--radius-pill); background: none; color: var(--color-text-on-dark); font: var(--text-label); text-decoration: underline; cursor: pointer; }
+/* 선물 카드: 버튼이 하나뿐이라 노란 링을 두르지 않는다. Enter로 누르는 것은 그대로 */
+#reveal .button:focus-visible { box-shadow: none; }
+#result:focus { outline: none; }        /* 사진이 뜰 때 버튼에 노란 링이 저절로 생기지 않게, 초점은 사진 화면 전체가 받는다. Tab을 누르면 버튼에 링이 보인다 */
+#share[hidden] { display: none; }       /* 방 링크 공유: 우리끼리 방에서만 */
+:is(.channel__new, .channel__copy, .channel__bye, .channel__other) { transition: background var(--motion-fast), color var(--motion-fast); }
+@media (hover: hover) { :is(.channel__copy, .channel__bye, .channel__other):hover { background: var(--color-primary); color: #FFFFFF; } }
+:is(.channel__copy, .channel__bye, .channel__other):active { background: var(--color-primary-hover); color: #FFFFFF; }
+:is(.channel__new, .channel__copy, .channel__bye, .channel__other):focus-visible { outline: none; box-shadow: var(--focus-ring); }
+#people { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.channel__hint { white-space: pre-line; color: var(--color-text-on-dark); font: 400 12px/16px var(--font-family); }
+.channel__hint[hidden], .office[hidden] { display: none; }
+.office { display: grid; gap: var(--space-2); max-height: 240px; margin: 0 -4px; padding: 0 4px 4px; margin-top: var(--space-2); padding-top: var(--space-3); overflow-y: auto; border-top: 1px solid var(--color-border-on-dark); }
+.office__title { color: var(--color-accent); font: var(--text-label); }
+.channel--watched { grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--space-2); padding-right: var(--space-2); border-color: var(--color-border-on-dark); background: none; cursor: pointer; }
+@media (max-width: 767px) { .corner { gap: var(--space-2); } .topbar { max-width: calc(100% - 132px); gap: var(--space-2); } .topbar__item:first-child { min-width: 0; } .topbar:has(~ .corner #share:not([hidden])) { max-width: calc(100% - 200px); } }
+/* 방 번호 */
+.room-no { flex: none; color: var(--color-accent); font-weight: 700; }
+.topbar__item { min-width: 0; }
+.topbar__room { flex: none; white-space: nowrap; }
+@media (max-width: 767px) {
+  .topbar__room.is-private span, .topbar:has(#timer-item:not([hidden])) .topbar__item .icon { display: none; }
+}
+
+/* 테스트 서버 문: 입장 화면 맨 아래에 작게 */
+.test-door { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: 40px; margin-top: var(--space-2); }
+.test-door__open { height: 36px; padding: 0 var(--space-3); border: 1px dashed var(--color-text-on-dark); border-radius: var(--radius-pill); background: rgba(43, 47, 90, 0.5); color: var(--color-text-on-dark); font: var(--text-label); cursor: pointer; transition: background var(--motion-fast); }
+.test-door__open:active { background: var(--color-primary-hover); }
+@media (hover: hover) { .test-door__open:hover { background: var(--color-primary); } }
+.test-door__open:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.test-door .channel__input.channel__pin { height: 40px; background: rgba(43, 47, 90, 0.7); }
+.test-door [hidden] { display: none; }
+.test-door__note { grid-column: 1 / -1; margin: 0; color: var(--color-accent); font: var(--text-label); }
+.test-door__note:empty { display: none; }
+
+/* 놀이 버튼: 눈에 잘 띄게. Space로 하는 것은 빨강 80%, F로 하는 것은 퍼플 80% */
+.toss { background: rgba(214, 30, 62, 0.8); color: #FFFFFF; }
+.toss:is(.toss--up, .toss--ice) { background: rgba(112, 58, 206, 0.8); }
+.toss.toss--push:not(.is-now) { background: linear-gradient(90deg, rgba(240, 120, 40, 0.9) var(--beat), rgba(214, 30, 62, 0.8) var(--beat)); }
+.toss.is-cooling { opacity: 0.7; }
+.toss kbd { padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.92); color: #2B2F5A; text-shadow: none; opacity: 1; }
+.toss .toss__ball { padding: 3px; border-radius: 50%; background: rgba(255, 255, 255, 0.92); }

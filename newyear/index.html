@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko" data-village="newyear">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>새해 마을</title>
+  <meta name="description" content="큰절 한 번에 세뱃돈 한 장!">
+  <!-- 탭 아이콘 -->
+  <link rel="icon" href="../icons/favicon.ico" sizes="any">
+  <link rel="icon" type="image/png" sizes="192x192" href="../icons/icon-192.png">
+  <link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="style.css?v=28">
+  <link rel="stylesheet" href="../travel.css?v=56">
+  <link rel="stylesheet" href="../touch.css?v=2">
+  <!-- Three.js 버전 고정 (r170) -->
+  <script type="importmap">
+  { "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body data-screen="s01">
+  <!-- 여는 날과 마을 이동 화면. 도착했을 때 바로 보여야 해서 맨 앞에 둔다 -->
+  <script src="../travel.js?v=27"></script>
+  <main class="s01" id="app">
+    <div class="stage" id="stage" role="img" aria-label="뚜껑이 열린 커다란 선물 상자 안에 눈 덮인 한옥 마을이 들어 있다. 한복과 거지 옷을 입은 캐릭터들이 마당에서 놀고 있다.">
+      <p class="stage__status" id="status">마을을 포장 푸는 중…</p>
+    </div>
+
+    <!-- S01 입장 -->
+    <div class="entry" id="entry">
+      <header class="entry__head">
+        <h1 class="title">새해 마을</h1>
+        <p class="lead">큰절 한 번에 세뱃돈 한 장!</p>
+      </header>
+      <form class="panel" id="entry-form">
+        <div class="field">
+          <div class="field__head"><label for="nick">닉네임</label><span id="count">0/8</span></div>
+          <input class="input" id="nick" type="text" maxlength="8" placeholder="닉네임을 써주세요" autocomplete="nickname" required>
+        </div>
+        <fieldset class="field channels" id="channels">
+          <legend class="field__head">채널</legend>
+        </fieldset>
+        <button class="button button--primary button--full" id="enter" type="submit" disabled>입장하기</button>
+      </form>
+      <p class="credit">글꼴 KMU80 성곡 세미세리프 © 국민대학교 (CC BY-ND)</p>
+    </div>
+
+    <!-- S02 마을 -->
+    <div class="hud" id="hud" inert>
+      <div class="vignette" id="vignette"></div>
+      <div class="tags" id="tags"></div>
+
+      <div class="topbar">
+        <span class="topbar__item">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14.200a6.500 6.500 0 0 1 3.500 5.800"/></svg>
+          <span id="people"></span>
+        </span>
+        <span class="topbar__item" id="timer-item">
+          <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.500 2M9 2.500h6"/></svg>
+          <span id="timer">1:00</span>
+        </span>
+      </div>
+
+      <div class="corner">
+        <button class="button button--secondary" id="move" type="button" hidden></button>
+        <button class="icon-button" id="sound" type="button" aria-pressed="false" aria-label="소리 켜기">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500Z"/><path class="when-on" d="M15.500 9a4.500 4.500 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="when-off" d="m16 9.500 5 5M21 9.500l-5 5"/></svg>
+        </button>
+        <button class="icon-button" id="exit" type="button" aria-label="나가기">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4H6a1.500 1.500 0 0 0-1.500 1.500v13A1.500 1.500 0 0 0 6 20h8M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/></svg>
+        </button>
+      </div>
+
+      <!-- S04 무궁화꽃 -->
+      <div class="banner" id="banner" hidden>
+        <svg class="icon icon--banner" id="order-icon" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M8 12V5.500a1.500 1.500 0 0 1 3 0V11m0-7a1.500 1.500 0 0 1 3 0v7m0-5.500a1.500 1.500 0 0 1 3 0V13m0-3.500a1.500 1.500 0 0 1 3 0V15a6.500 6.500 0 0 1-6.500 6.500c-3 0-4.500-1.200-6-3.500L4.300 14a1.500 1.500 0 0 1 2.500-1.700L8 14"/></svg>
+        <span id="chant"></span><strong id="order" aria-live="assertive"></strong>
+      </div>
+      <p class="chip" id="chip" hidden>
+        <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.500 3.500c2 0 3 2 3 4.500S9.700 12 9.500 13H5.800C5.500 11.500 4.500 10 4.500 7.500s1-4 3-4ZM5.800 15.500h3.700v.8a1.850 1.850 0 0 1-3.700 0ZM16.500 7.500c2 0 3 1.500 3 4s-1 4-1.300 5.500h-3.700c-.2-1-1-2.500-1-5s1-4.500 3-4.500ZM14.500 19.500h3.700v.3a1.850 1.850 0 0 1-3.700 0Z"/></svg>
+        지금이야!
+      </p>
+      <!-- S05 단체사진 -->
+      <div class="flash" id="flash"></div>
+      <section class="result" id="result" tabindex="-1" aria-label="단체사진" hidden>
+        <figure class="photo">
+          <img class="photo__img" id="shot" alt="" width="480" height="360">
+          <figcaption class="photo__cap"><span>새해 마을</span><span id="shot-date"></span></figcaption>
+        </figure>
+        <div class="result__buttons">
+          <button class="button button--primary" id="save" type="button">사진 저장</button>
+          <button class="button button--secondary" id="more" type="button">마을로 돌아가기</button>
+        </div>
+      </section>
+
+      <!-- 단축키: 왼쪽 벽에 접혀 있다가 누르면 펼쳐진다 -->
+      <aside class="keys" id="keys" aria-label="단축키">
+        <button class="keys__tab" id="keys-open" type="button" aria-expanded="false" aria-controls="keys-list">
+          <span>단축키</span>
+          <svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="m9.500 5.500 6.500 6.500-6.500 6.500"/></svg>
+        </button>
+        <dl class="keys__list" id="keys-list" hidden>
+          <div><dt>이동</dt><dd><kbd>W A S D</kbd></dd></div>
+          <div><dt>둘러보기</dt><dd><kbd>드래그</kbd> <kbd>Q E</kbd></dd></div>
+          <div><dt>확대</dt><dd><kbd>휠</kbd></dd></div>
+          <div><dt>큰절</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>던지기</dt><dd><kbd>F</kbd></dd></div>
+          <div><dt>눈싸움 던지기</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>얼음 (얼음땡)</dt><dd><kbd>F</kbd></dd></div>
+          <div><dt>썰매 밀기, 공 차기</dt><dd><kbd>Space</kbd></dd></div>
+          <div><dt>말하기</dt><dd><kbd>Enter</kbd></dd></div>
+          <div><dt>이모지</dt><dd><kbd>1 ~ 4</kbd></dd></div>
+        </dl>
+      </aside>
+
+      <section class="chat" aria-label="채팅">
+        <div class="chat__content">
+          <ul class="chat__log" id="log" aria-live="polite"></ul>
+          <form class="chat__form" id="chat-form">
+            <label class="sr-only" for="say">채팅</label>
+            <input class="chat__input" id="say" type="text" maxlength="40" placeholder="채팅을 입력하세요" autocomplete="off">
+            <button class="chat__emoji" id="emoji-open" type="button" aria-label="이모지 고르기" aria-expanded="false" aria-controls="emoji">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.500 14.500a4.200 4.200 0 0 0 7 0M9 9.500v.6M15 9.500v.6"/></svg>
+            </button>
+            <button class="chat__send" type="submit">보내기</button>
+          </form>
+        </div>
+        <div class="emoji" id="emoji" role="group" aria-label="이모지" hidden>
+          <button type="button" aria-label="하트 (1)">❤️</button><button type="button" aria-label="웃음 (2)">😂</button><button type="button" aria-label="놀람 (3)">😱</button><button type="button" aria-label="박수 (4)">👏</button>
+        </div>
+        <button class="toss" id="bow" type="button" aria-label="큰절하기 (Space)"><b aria-hidden="true">🙇</b><span>큰절</span><kbd>Space</kbd></button>
+        <button class="toss toss--push" id="push" type="button" aria-label="썰매 밀기 (Space)" hidden><b aria-hidden="true">🛷</b><span>밀기</span><kbd>Space</kbd></button>
+        <button class="toss toss--up" id="toss" type="button" aria-label="간식 던지기 (F)"><b id="toss-icon" aria-hidden="true">🍪</b><span>던지기</span><kbd id="toss-key">F</kbd></button>
+        <button class="toss toss--ice" id="ice" type="button" aria-label="얼음 (F)" hidden><b aria-hidden="true">🧊</b><span>얼음!</span><kbd>F</kbd></button>
+      </section>
+
+      <div class="actions" id="actions" hidden>
+        <button class="button button--primary" id="again" type="button">게임 고르기</button>
+        <button class="button button--secondary" id="swap" type="button" aria-label="선물 뽑기"><svg class="icon icon--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7M4.500 8h15A1 1 0 0 1 20.500 9v2a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1ZM12 8v12.500M12 8C10.500 4.500 8.800 3.500 7.500 3.500a2.250 2.250 0 0 0 0 4.500ZM12 8c1.500-3.500 3.200-4.500 4.500-4.500a2.250 2.250 0 0 1 0 4.500Z"/></svg>뽑기</button>
+      </div>
+
+      <!-- 눈싸움: 점수판과 내 하트 -->
+      <div class="score" id="score" hidden>
+        <span class="score__team"><svg class="fruit" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c-5-2.500-8.500-7-8.500-11.500C3.500 7.500 6 6 12 6s8.500 1.500 8.500 4.500C20.500 15 17 19.500 12 22Z" fill="#E0294A"/><path d="M12 8.500 6.500 7.500 10 5.500 9.500 2.500 12 4.500l2.500-2L14 5.500l3.500 2Z" fill="#3E9C80"/><g fill="#FFE3A0"><circle cx="8.500" cy="12" r="1"/><circle cx="15.500" cy="12" r="1"/><circle cx="12" cy="14.500" r="1"/><circle cx="10" cy="17.500" r="1"/><circle cx="14" cy="17.500" r="1"/></g></svg><span>딸기팀</span><b id="team1">0</b></span>
+        <b class="score__time" id="score-time"></b>
+        <span class="score__team"><b id="team2">0</b><span>귤팀</span><svg class="fruit" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="14" rx="9.500" ry="8.200" fill="#FFB21F"/><path d="M12 6.500c0-3 2.500-4.500 5.500-4.200-.3 3-2.500 4.500-5.500 4.200Z" fill="#3E9C80"/><circle cx="12" cy="7.200" r="1.200" fill="#A8651B"/></svg></span>
+      </div>
+      <!-- 세복많게임: 내 돈과 남은 시간 · 얼음땡: 내 역할과 남은 시간 -->
+      <div class="role" id="role" hidden><span id="role-text"></span><b id="role-time"></b></div>
+      <!-- 얼음썰매: 누가 어디쯤 왔는지 -->
+      <div class="race" id="race" aria-hidden="true" hidden><i class="race__line"></i></div>
+      <div class="hearts" id="hearts" role="img" hidden></div>
+      <template id="heart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21C5 15.500 2.500 12 2.500 8.300A5 5 0 0 1 12 6.200a5 5 0 0 1 9.500 2.100C21.500 12 19 15.500 12 21Z"/></svg></template>
+
+      <!-- 놀이 중에 빠지기 -->
+      <div class="actions actions--play">
+        <button class="button button--secondary" id="bench" type="button" hidden>구경하기</button>
+      </div>
+
+      <!-- 마을 바꾸기: 10초 동안 모두에게 보인다 -->
+      <div class="moving" id="moving" hidden><span id="moving-text" role="status"></span><b id="moving-time" aria-hidden="true"></b><button class="button button--secondary" id="move-stop" type="button">취소</button></div>
+
+      <p class="toast" id="toast" role="status"></p>
+    </div>
+
+    <!-- S03 선물 강제 착용 -->
+    <dialog class="panel reveal" id="reveal" aria-labelledby="gift-name">
+      <img class="reveal__photo" id="gift-photo" alt="" width="160" height="160">
+      <h2 class="title" id="gift-name"></h2>
+      <p class="reveal__text" id="gift-text"></p>
+      <button class="button button--primary button--full" id="accept" type="button">어쩔 수 없지</button>
+    </dialog>
+
+    <!-- 게임 고르기 -->
+    <dialog class="panel pick" id="pick" aria-labelledby="pick-title">
+      <h2 class="title" id="pick-title">무슨 게임 할까요?</h2>
+      <p class="reveal__text">고르면 5초 뒤 모두 같이 시작해요.</p>
+      <div class="pick__list">
+        <button class="game" type="button" data-game="luck"><span class="game__event">★ 새해 이벤트</span><span class="game__icon" aria-hidden="true">🙇</span><strong>세복많게임</strong><span>1분 동안 큰절로<br>세뱃돈 뺏기</span></button>
+        <button class="game" type="button" data-game="rose"><span class="game__icon" aria-hidden="true">🌺</span><strong>무궁화꽃</strong><span>멈춰! 할 때 멈추고<br>눈사람 앞에 모이기</span></button>
+        <button class="game" type="button" data-game="snow"><span class="game__icon" aria-hidden="true">☃️</span><strong>눈싸움</strong><span>딸기팀 대 귤팀<br>하트 10개 지키기</span></button>
+        <button class="game" type="button" data-game="tag"><span class="game__icon" aria-hidden="true">🧊</span><strong>얼음땡</strong><span>1분 동안 술래 피하기<br>F로 얼음, 닿으면 땡</span></button>
+        <button class="game" type="button" data-game="sled"><span class="game__icon" aria-hidden="true">🛷</span><strong>얼음썰매</strong><span>제일 먼저 도착하세요!</span></button>
+        <button class="game" type="button" data-game="goal"><span class="game__icon" aria-hidden="true">⚽</span><strong>썰매 축구</strong><span>딸기팀 대 귤팀<br>1분 30초, 공 밀어 넣기</span></button>
+        <button class="game" type="button" disabled><span class="game__icon" aria-hidden="true">🎲</span><strong>윷놀이</strong><span>만드는 중</span></button>
+      </div>
+      <button class="button button--secondary button--full" id="pick-no" type="button">닫기</button>
+    </dialog>
+
+    <!-- 구경하기 확인 -->
+    <dialog class="panel confirm" id="sit" aria-labelledby="sit-title">
+      <h2 class="title" id="sit-title">이번 판은 구경할까요?</h2>
+      <p class="reveal__text">이번 판에는 다시 못 뛰어요. 다음 판에는 자동으로 같이해요.</p>
+      <div class="pair">
+        <button class="button button--primary" id="sit-no" type="button">계속 놀기</button>
+        <button class="button button--secondary" id="sit-yes" type="button">구경하기</button>
+      </div>
+    </dialog>
+
+    <!-- 나가기 확인 -->
+    <dialog class="panel confirm" id="confirm" aria-labelledby="confirm-title">
+      <h2 class="title" id="confirm-title">나갈까요?</h2>
+      <p class="reveal__text">나가면 선물이 사라져요.</p>
+      <div class="pair">
+        <button class="button button--primary" id="stay" type="button">더 놀기</button>
+        <button class="button button--secondary" id="leave" type="button">나가기</button>
+      </div>
+    </dialog>
+  </main>
+  <script src="sled.js?v=2"></script>
+  <script src="goal.js?v=1"></script>
+  <script src="scene.js?v=30"></script>
+  <script src="../touch.js?v=1"></script>
+  <script src="../net.js?v=24"></script>
+  <script src="../office.js?v=2"></script>
+  <script src="game.js?v=52"></script>
+</body>
+</html>

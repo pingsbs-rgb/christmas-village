@@ -1,0 +1,75 @@
+/* 폰과 태블릿 화면 (두 마을 공통). 왼손은 이동, 오른손은 버튼. touch.js가 body에 is-touch를 붙일 때만 쓴다 */
+.is-touch { overscroll-behavior: none; }
+.is-touch[data-screen="s02"] { overflow: hidden; }
+.is-touch[data-screen="s02"] .s01 { min-height: 0; }
+.is-touch .hud { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.is-touch .hud button { touch-action: manipulation; }
+
+/* 조이스틱: 평소에는 안 보이고, 누른 자리에 생긴다 */
+.stick { position: absolute; left: 84px; top: calc(100% - 92px); width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; background: rgba(43, 47, 90, 0.35); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6); opacity: 0; transition: opacity var(--motion-fast); }
+.stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255, 255, 255, 0.85); box-shadow: var(--shadow-float); }
+.stick__tip { position: absolute; left: 50%; bottom: calc(100% + var(--space-2)); width: max-content; transform: translateX(-50%); color: #FFFFFF; font: var(--text-label); text-shadow: 0 0 2px var(--color-panel), 0 0 5px var(--color-panel), 0 0 8px var(--color-panel); }
+.stick.is-hint { opacity: 0.6; }
+.stick.is-on { opacity: 1; }
+.stick:not(.is-hint) .stick__tip, .stick.is-on .stick__tip { display: none; }
+.hud:is(.is-result, .is-talking-now) .stick { opacity: 0; }
+
+/* 오른쪽 아래: 큰 놀이 버튼, 그 왼쪽에 두 번째 버튼, 맨 아래 채팅 */
+.is-touch .chat { inset: 0; width: auto; transform: none; }
+.is-touch .toss { left: auto; right: var(--space-4); bottom: 80px; display: grid; place-content: center; justify-items: center; gap: 0; width: 76px; height: 76px; padding: 0; }
+.is-touch .toss[hidden] { display: none; }
+.is-touch .toss b { font-size: 30px; line-height: 34px; }
+.is-touch .toss span { display: block; font: var(--text-name); }
+.is-touch .toss kbd { display: none; }
+.is-touch .toss:is(.toss--up, .toss--ice) { right: 104px; bottom: 80px; width: 60px; height: 60px; }
+.is-touch .toss:is(.toss--up, .toss--ice) b { font-size: 22px; line-height: 26px; }
+.is-touch .toss:active { background: var(--color-primary-hover); }
+.talk { position: absolute; right: 30px; bottom: var(--space-4); }
+.talk__dot { position: absolute; top: 4px; right: 4px; width: 12px; height: 12px; border-radius: 50%; background: #FF3B5C; box-shadow: 0 0 0 2px #FFFFFF; opacity: 0; }
+.talk.has-new .talk__dot { opacity: 1; }
+.is-touch #mic { left: auto; right: 90px; bottom: var(--space-4); width: var(--icon-button-size); height: var(--icon-button-size); }
+.is-touch .actions { top: auto; right: var(--space-4); bottom: 172px; grid-auto-flow: row; justify-items: end; gap: var(--space-2); transform: none; }
+.is-touch .actions :is(#again, #swap, #bench) { min-width: 0; height: 40px; padding: 0 var(--space-4); font-size: 14px; line-height: 20px; }
+
+/* 받은 말은 두 줄만, 조이스틱 자리 위에 */
+.is-touch .chat__content { position: absolute; left: var(--space-2); bottom: 196px; width: min(56%, 300px); padding: 0; background: none; }
+.is-touch .chat__form { display: none; }
+.is-touch .hud:not(.is-talking-now) .chat__log li:nth-last-child(n + 3) { display: none; }
+.is-touch .chat__log li { text-shadow: 0 0 2px var(--color-panel), 0 0 5px var(--color-panel); }
+
+/* 채팅을 열면 키보드 위에 입력칸이 뜬다 */
+.is-touch .is-talking-now .chat__content { left: 0; right: 0; bottom: var(--kb, 0px); z-index: 2; width: auto; padding: var(--space-2); border-radius: 0; background: rgba(43, 47, 90, 0.72); }
+.is-touch .is-talking-now .chat__form { display: flex; height: 44px; margin: 0; }
+.is-touch .is-talking-now .chat__log li { animation: none; }
+.is-touch .is-talking-now .chat__log li:nth-last-child(n + 5) { display: none; }
+.is-touch .is-talking-now :is(.toss, .talk, #mic, .actions, .stick) { visibility: hidden; }
+.is-touch .emoji { right: var(--space-2); bottom: calc(var(--kb, 0px) + 64px); z-index: 3; }
+
+/* 게임 고르기: 폰을 세로로 들었을 때 카드 여덟 장이 한 화면에 들어오게 */
+@media (max-width: 767px) and (min-height: 501px) { .is-touch .pick .game { gap: 2px; padding: var(--space-2) var(--space-1); } .is-touch .pick .game__icon { font-size: 34px; line-height: 40px; } }
+
+/* 가로로 든 폰: 위쪽 안내를 한 줄에 모아 가운데를 비운다 */
+@media (max-height: 500px) {
+  .is-touch :is(.banner, .score, .role) { top: var(--space-2); }
+  .is-touch .banner { min-width: 0; height: 56px; padding: 0 20px; font-size: 24px; line-height: 32px; }
+  .is-touch .chip { top: 72px; }
+  .is-touch :is(.hearts, .race) { top: 72px; }
+  .is-touch .toast { top: 72px; }
+  .is-touch .hud :is(.score, .role, .banner):not([hidden]) ~ .toast { top: 112px; }
+  .is-touch .role:not([hidden]) ~ .race[hidden] ~ .toast { top: 72px; }
+  .is-touch .moving { top: 72px; }
+  .is-touch .chat__content { bottom: 184px; width: min(36%, 300px); }
+  .is-touch .actions { bottom: 164px; }
+  /* 게임 고르기: 스크롤 없이 한눈에 */
+  .is-touch .pick { width: min(760px, calc(100vw - 32px)); padding: var(--space-3) var(--space-4); }
+  .is-touch .pick .title { font-size: 20px; line-height: 26px; }
+  .is-touch .pick .reveal__text { margin: 0 0 var(--space-2); font-size: 14px; line-height: 20px; }
+  .is-touch .pick .pick__list { grid-template-columns: repeat(4, 1fr); gap: 14px var(--space-2); margin: var(--space-3) 0; }
+  .is-touch .pick .pick__list:has([data-go]:not([hidden])) { grid-template-columns: repeat(4, 1fr); }
+  .is-touch .pick .game { gap: 0; padding: var(--space-2); font-size: 12px; line-height: 16px; }
+  .is-touch .pick .game__icon { font-size: 26px; line-height: 30px; }
+  .is-touch .pick .game strong { font-size: 15px; line-height: 20px; }
+  .is-touch .pick #pick-no { height: 40px; }
+  .is-touch .is-talking-now .chat__content { width: auto; }
+  .is-touch .is-talking-now .chat__log li:nth-last-child(n + 3) { display: none; }
+}
