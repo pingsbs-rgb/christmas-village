@@ -1128,7 +1128,7 @@ window.villageReady = (async () => {
   // 조명
   const sun = new THREE.DirectionalLight(LOOK.sun.color, LOOK.sun.power);
   sun.position.set(...LOOK.sun.from).multiplyScalar(1.6); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = LOOK.shadowBlur; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
+  { const n = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; sun.shadow.mapSize.set(n, n); } sun.shadow.radius = LOOK.shadowBlur; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 130 });
   const sky = new THREE.HemisphereLight(LOOK.sky.color, LOOK.sky.ground, LOOK.sky.power), lampLights = [];
   scene.add(sun, sky);
@@ -1145,7 +1145,7 @@ window.villageReady = (async () => {
   stage.prepend(renderer.domElement);
 
   const camera = new THREE.PerspectiveCamera(20, 1, 10, 200);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: matchMedia('(pointer: coarse)').matches ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, 4, 4);
   ao.updateGtaoMaterial({ radius: LOOK.ao.radius, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, screenSpaceRadius: false });
@@ -1428,7 +1428,7 @@ window.villageReady = (async () => {
   addEventListener('pointermove', e => { mouse.x = e.clientX / innerWidth * 2 - 1; mouse.y = e.clientY / innerHeight * 2 - 1; });
 
   let playing = false, onTick = null, now = 0, odd = false;
-  sun.shadow.autoUpdate = false;
+  sun.shadow.autoUpdate = false; let beat = 0;
   function draw(dt) {
     now += dt;
     const turn = playing || calm.matches ? 0 : mouse.x * 0.16;            // S01에서만 마우스를 따라 돈다
@@ -1445,19 +1445,19 @@ window.villageReady = (async () => {
     flakes.instanceMatrix.needsUpdate = true;
     moveBits(dt); moveDust(dt); moveCorn(dt); if (!calm.matches) FLAME.color.setRGB(1, 0.43, 0.045).multiplyScalar(2.4 + sin(now * 5) * 0.22 + sin(now * 8.3) * 0.14);   // 촛불은 부드럽게 일렁인다
     onTick?.(dt, now);
-    if (odd = !odd) sun.shadow.needsUpdate = true;                         // 그림자는 두 장에 한 번만 새로 그린다
+    beat++; if (phone ? beat % 3 === 0 : odd = !odd) sun.shadow.needsUpdate = true;                         // 그림자는 두 장에 한 번만 새로 그린다
     composer.render();
   }
   const clock = new THREE.Clock();
   /* 발열을 줄이려고 그리는 횟수를 묶는다. 마을 안은 1초에 60장, 입장 화면은 30장까지 */
-  let due = 0;
+  let due = 0;                                                            // 폰은 뜨거워지지 않게 마을에서도 놀이에서도 1초에 30장만 그린다
   function loop(t) {
     const busy = playing || view.zoom !== view.goal;
     if (t < due - 2) return;
-    due = Math.max(due + 1000 / (busy ? 60 : 30), t);
+    const full = busy && !phone; due = Math.max(due + 1000 / (full ? 60 : 30), t);
     const real = clock.getDelta();
     if (real < 2 && ++frames > 20 && quality < 3) {                      // 처음 20장은 준비 시간이라 재지 않는다
-      slow = real > (busy ? 0.034 : 0.05) ? slow + 1 : Math.max(0, slow - 1);
+      slow = real > (full ? 0.034 : 0.05) ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 45) { slow = 0; frames = 0; setQuality(quality + (phone && quality === 1 ? 2 : 1)); }
     }
     draw(Math.min(real, 0.1));

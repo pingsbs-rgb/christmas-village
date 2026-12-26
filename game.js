@@ -542,7 +542,12 @@
     if (state === 'photo' || state === 'result') return move(a, dt);
     if (a.dizzyT > 0) a.sway += dt;
     const n = a.net, ox = a.x, oz = a.z;
-    if (n) { const far = hypot(n.x - a.x, n.z - a.z) > 4, k = far ? 1 : 1 - Math.exp(-dt * 11); a.x += (n.x - a.x) * k; a.z += (n.z - a.z) * k; if (dt > 0 && !far) { a.vx += ((a.x - ox) / dt - a.vx) * 0.5; a.vz += ((a.z - oz) / dt - a.vz) * 0.5; } else a.vx = a.vz = 0; a.trying = n.go; }
+    if (n) {
+      // 새 위치가 오면, 다음 위치가 올 때까지 걸리는 시간에 맞춰 같은 빠르기로 간다. 그래야 움찔거리지 않는다
+      if (n !== a.seen) { const wait = clock - (a.seenAt ?? clock); a.seen = n; a.seenAt = clock; a.every ??= 0.1; if (wait > 0.02 && wait < 0.7) a.every += (wait - a.every) * 0.25; a.fromX = a.x; a.fromZ = a.z; a.glide = 0; }
+      const far = hypot(n.x - a.x, n.z - a.z) > 4; a.glide = far ? 1 : min(1, a.glide + dt / min(0.55, a.every * 1.2 + 0.01)); a.x = a.fromX + (n.x - a.fromX) * a.glide; a.z = a.fromZ + (n.z - a.fromZ) * a.glide;
+      if (dt > 0 && !far) { const k = min(1, dt * 14); a.vx += ((a.x - ox) / dt - a.vx) * k; a.vz += ((a.z - oz) / dt - a.vz) * k; } else a.vx = a.vz = 0; a.trying = n.go;
+    }
     const go = n?.go && a.dizzyT <= 0; if (n && !go && a.dizzyT <= 0) a.face = n.dir; pose(a, dt, go ? 1 : 0, n?.dir ?? a.dir, !arena() && has(a, 'float'));
   }
   function pose(a, dt, d, way, ghost) {
@@ -1541,7 +1546,7 @@
   }
   function netTick(dt) {
     if (host) for (const a of [...actors]) if (a.lost > 0 && (a.lost -= dt) <= 0) { notice(`${a.name} 님이 나갔어요`); removeActor(a); refill(); shareCast(); }
-    if ((sendT += dt) < SEND) return; sendT = 0;
+    if ((sendT += dt) < SEND) return; sendT = min(sendT - SEND, SEND / 2);
     if (!host) reported = ''; if (host) { if (online && privateRoom()) { const r = privateRoom(); report(); if (r.lock) Net.announceSecret({ lock: r.lock, name: r.name, n: friends(), st: state === 'free' || state === 'ready' ? 'free' : mode === 'rose' ? 'play' : mode, d: Travel.local ? 1 : 0 }); } if (isPublic() && online) Net.announce(room, friends(), state === 'free' || state === 'ready' ? 'free' : mode === 'rose' ? 'play' : mode, Travel.HERE); if (Net.size) Net.all(snap()); return; }
     if (!welcomed) return;
     const p = { t: 'p', x: r2(me.x), z: r2(me.z), d: r2(me.dir % (PI * 2)), g: me.trying ? 1 : 0, b: busy() ? 1 : 0, w: me.warp }, text = JSON.stringify(p);

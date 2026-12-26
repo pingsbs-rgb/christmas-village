@@ -1588,7 +1588,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   // 조명
   const sun = new THREE.DirectionalLight(LOOK.sun.color, LOOK.sun.power);
   sun.position.set(...LOOK.sun.from).multiplyScalar(1.6); sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = LOOK.shadowBlur; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
+  { const n = matchMedia('(pointer: coarse)').matches ? 1024 : 2048; sun.shadow.mapSize.set(n, n); } sun.shadow.radius = LOOK.shadowBlur; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.06;
   Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 1, far: 130 });
   const sky = new THREE.HemisphereLight(LOOK.sky.color, LOOK.sky.ground, LOOK.sky.power), lampLights = [];
   scene.add(sun, sun.target, sky);
@@ -1607,7 +1607,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   stage.prepend(renderer.domElement);
 
   const camera = new THREE.PerspectiveCamera(20, 1, 10, 200);
-  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+  const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: matchMedia('(pointer: coarse)').matches ? 2 : 4 }));
   composer.addPass(new RenderPass(scene, camera));
   const ao = new GTAOPass(scene, camera, 4, 4);
   ao.updateGtaoMaterial({ radius: LOOK.ao.radius, distanceExponent: 1.4, thickness: 1.2, scale: 1.15, samples: 12, screenSpaceRadius: false });
@@ -1901,6 +1901,11 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     hide() { if (pitch) pitch.group.visible = false; },
     place(x, z) { pitch?.place(x, z); },
   };
+  // 집으로 코스 (home.js)
+  let trail = null, petal = null; const snowy = flakes.material, home = {
+    make() { return trail ??= window.Home.build(kit); }, step() { return this.make().step(); }, crate() { return this.make().crate(); },
+    show() { this.make().ready(); trail.group.visible = racing = true; if (!petal) { petal = flakes.material.clone(); petal.color.set('#FFB4CF'); } flakes.material = petal; }, hide() { if (trail) trail.group.visible = false; flakes.material = snowy; }, update(...a) { trail?.update(...a); },
+  };
   let SLEDGE = null; const sledge = () => SLEDGE ??= window.Sled.sledge(kit);
 
   const dummy = new THREE.Object3D();
@@ -2110,7 +2115,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   /* 아궁이 굴뚝의 연기 */
   const smokes = Array.from({ length: 14 }, (_, i) => { const m = new THREE.Mesh(ball(1, 14), new THREE.MeshBasicMaterial({ color: '#F1EEF2', transparent: true, opacity: 0, depthWrite: false })); m.userData = { t: i / 14, k: i % 2 }; world.add(m); return m; });
   function moveSmoke(dt) { for (const m of smokes) { const u = m.userData; u.t = (u.t + dt * 0.2) % 1; const s = u.k ? 1 : -1, [x, y, z] = SMOKE(s); m.position.set(x + sin(u.t * 5 + s) * 0.14 + u.t * 0.7, y + u.t * 3.1, z + cos(u.t * 4) * 0.1); m.scale.setScalar(0.12 + u.t * 0.42); m.material.opacity = 0.42 * Math.min(1, u.t * 7) * (1 - u.t); } }
-  sun.shadow.autoUpdate = false;
+  sun.shadow.autoUpdate = false; let beat = 0;
   function draw(dt) {
     now += dt;
     const turn = playing || calm.matches ? 0 : mouse.x * 0.16;            // S01에서만 마우스를 따라 돈다
@@ -2123,24 +2128,24 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     const ease = calm.matches ? 1 : Math.min(1, dt * 12);
     view.yaw += (view.yawGoal - view.yaw) * ease; view.tilt += (view.tiltGoal - view.tilt) * ease; view.near += (view.nearGoal - view.near) * ease;
     { const x = racing ? Math.round(view.follow.x / 6) * 6 : 0, z = racing ? Math.round(view.follow.z / 6) * 6 : 0; if (sun.target.position.x !== x || sun.target.position.z !== z) { sun.target.position.set(x, 0, z); sun.position.set(LOOK.sun.from[0] * 1.6 + x, LOOK.sun.from[1] * 1.6, LOOK.sun.from[2] * 1.6 + z); floor.position.x = flakes.position.x = x; floor.position.z = flakes.position.z = z; } }      // 얼음썰매에서는 해, 그림자, 눈송이가 따라간다
-    aim(); moveSides(dt); moveHour(dt); drawSky(); moveSmoke(calm.matches ? 0 : dt); fire.intensity = 9 + (calm.matches ? 0 : sin(now * 9) * 1.4 + sin(now * 14.3) * 0.9);
+    aim(); moveSides(dt); moveHour(dt); if (!phone || view.zoom !== view.goal || beat % 4 === 0) drawSky(); moveSmoke(calm.matches ? 0 : dt); fire.intensity = 9 + (calm.matches ? 0 : sin(now * 9) * 1.4 + sin(now * 14.3) * 0.9);
     if (!calm.matches || !playing) seeds.forEach(([x, y, z, v, o], i) => flakes.setMatrixAt(i, m4.makeTranslation(x + sin(now * 0.5 + o) * 0.8, 22 - ((y + now * v) % 26), z)));
     flakes.instanceMatrix.needsUpdate = true;
     moveBits(dt); moveCash(dt); moveDust(dt); moveCorn(dt); if (!calm.matches) FLAME.color.setRGB(1, 0.43, 0.045).multiplyScalar(2.4 + sin(now * 5) * 0.22 + sin(now * 8.3) * 0.14);   // 촛불은 부드럽게 일렁인다
     onTick?.(dt, now);
-    if (odd = !odd) sun.shadow.needsUpdate = true;                         // 그림자는 두 장에 한 번만 새로 그린다
+    beat++; if (phone ? beat % 3 === 0 : odd = !odd) sun.shadow.needsUpdate = true;                         // 그림자는 두 장에 한 번만 새로 그린다
     composer.render();
   }
   const clock = new THREE.Clock();
   /* 발열을 줄이려고 그리는 횟수를 묶는다. 마을 안은 1초에 60장, 입장 화면은 30장까지 */
-  let due = 0;
+  let due = 0;                                                            // 폰은 뜨거워지지 않게 마을에서도 놀이에서도 1초에 30장만 그린다
   function loop(t) {
     const busy = playing || view.zoom !== view.goal;
     if (t < due - 2) return;
-    due = Math.max(due + 1000 / (busy ? 60 : 30), t);
+    const full = busy && !phone; due = Math.max(due + 1000 / (full ? 60 : 30), t);
     const real = clock.getDelta();
     if (real < 2 && ++frames > 20 && quality < 3) {                      // 처음 20장은 준비 시간이라 재지 않는다
-      slow = real > (busy ? 0.034 : 0.05) ? slow + 1 : Math.max(0, slow - 1);
+      slow = real > (full ? 0.034 : 0.05) ? slow + 1 : Math.max(0, slow - 1);
       if (slow > 45) { slow = 0; frames = 0; setQuality(quality + (phone && quality === 1 ? 2 : 1)); }
     }
     draw(Math.min(real, 0.1));
@@ -2157,12 +2162,12 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   stage.classList.add('is-ready');
 
   return {
-    COLOR, sled, rink, spray, flying, cash, pop, puff, stem, crumbs, flyUfo, hideUfo() { ufo.visible = false; }, blocks, area, size: S02_SIZE, photo, pickups, makeActor, burst, calm,
+    COLOR, sled, rink, home, spray, flying, cash, pop, puff, stem, crumbs, flyUfo, hideUfo() { ufo.visible = false; }, blocks, area, size: S02_SIZE, photo, pickups, makeActor, burst, calm,
     follow: view.follow,
     tick(fn) { onTick = fn; },
     get RING() { return RING; }, set fill(o) { ring.children[0].material.opacity = o; }, ring, tagger, angry,
     setRing(r) { RING = r; ring.scale.set(r / RING0, 1, r / RING0); },   // 사람이 많으면 전구 원을 넓힌다
-    setHour(h) { hourGoal = h; },
+    setHour(h, jump) { hourGoal = h; if (jump) moveHour(0, true); },
     // 카메라를 이 방향으로 돌린다 (가까운 쪽으로)
     faceTo(angle, near = 1) { let d = (angle - PI / 4 - view.yawGoal) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; view.yawGoal += d; view.nearGoal = near; view.tiltGoal = EL; },
     // 카메라: 돌리기, 기울이기, 확대. facing은 카메라가 있는 방향
@@ -2170,7 +2175,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     zoom(times) { view.nearGoal = Math.min(2.2, Math.max(0.6, view.nearGoal * times)); },
     get facing() { return PI / 4 + view.yaw; },
     enter() { playing = true; view.goal = 1; view.yaw = view.yawGoal = 0; view.tilt = view.tiltGoal = EL; view.near = view.nearGoal = 1; people.forEach(p => p.visible = false); showGifts.visible = false; start(); },
-    leave() { sled.hide(); rink.hide(); hourGoal = 0; moveHour(0, true); ring.visible = tagger.visible = false; playing = false; view.goal = 0; people.forEach(p => p.visible = true); showGifts.visible = true; start(); },
+    leave() { sled.hide(); rink.hide(); home.hide(); hourGoal = 0; moveHour(0, true); ring.visible = tagger.visible = false; playing = false; view.goal = 0; people.forEach(p => p.visible = true); showGifts.visible = true; start(); },
     // 단체사진: 카메라를 고정하고, 4:3으로 한 장 찍어 캔버스로 돌려준다
     frame(angle, near, tilt) { let d = (angle - PI / 4 - view.yawGoal) % (PI * 2); if (d > PI) d -= PI * 2; if (d < -PI) d += PI * 2; view.yawGoal += d; view.nearGoal = near; view.tiltGoal = tilt; },
     STEP,
