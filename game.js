@@ -1183,8 +1183,9 @@
   function showSay(a, text) {
     if (a.muted) return;
     a.bubble.textContent = text; a.bubbleT = RULE.bubbleTime;
+    if (a.bot) return;                                                   // 봇은 말풍선만. 채팅창에는 사람 말만 남긴다
     const li = document.createElement('li'), who = document.createElement(a === me ? 'span' : 'button');
-    who.className = 'chat__name' + (a === me ? ' chat__name--me' : ''); who.textContent = a.name; li.dataset.id = a.id; li.classList.toggle('chat__line--bot', !!a.bot);
+    who.className = 'chat__name' + (a === me ? ' chat__name--me' : ''); who.textContent = a.name; li.dataset.id = a.id;
     if (a !== me) { who.type = 'button'; who.title = '이 사람 말 안 보기'; who.setAttribute('aria-label', `${a.name}, 이 사람 말 안 보기`); who.onclick = () => mute(a); }
     li.append(who, document.createTextNode(text)); addLine(li);
   }

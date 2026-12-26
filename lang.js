@@ -677,6 +677,7 @@
     "+ 우리끼리 마을 만들기": "+ Make a private village",
     "뚜껑이 열린 커다란 선물 상자 안에 눈 덮인 분홍 마을이 들어 있다. 웃긴 선물을 입은 캐릭터들이 트리 앞에서 놀고 있다.": "A snowy pink village inside a big open gift box. Characters in silly gifts play by the tree.",
     "뚜껑이 열린 커다란 선물 상자 안에 눈 덮인 한옥 마을이 들어 있다. 한복과 거지 옷을 입은 캐릭터들이 마당에서 놀고 있다.": "A snowy Korean village inside a big open gift box. Characters in hanbok and rags play in the yard.",
+    "★ 봄마을": "★ Spring",
     "지금이야!": "Now!",
     "위쪽 골대에 넣으세요": "Score in the top goal",
     "무궁화꽃이 피었습니다": "Green light",
