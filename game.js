@@ -730,9 +730,15 @@
   // 손에 드는 것은 옷, 머리, 안경과 같이 쓴다. 손이 안 나오는 옷(NOHAND)과, 두 손으로 앞에 드는 것(spot F)은 배가 나온 옷(BULKY)과 같이 안 나온다
   const NOHAND = ['ghost', 'socks'], BULKY = ['snowman', 'popcorn', 'box', 'tree', 'santa'], clash = (h, o) => partOf(h) === 'hold' && (NOHAND.includes(o) || GIFTS[h].spot === 'F' && BULKY.includes(o));
   const full = a => { const p = a.items.map(partOf); return p.includes('all') || p.includes('body') && p.includes('head'); };
-  function draw(a, skip = [], only = null) {
+  // 둘을 같이 입을 수 없으면 true: 부위가 겹치거나, 온몸 옷과 옷·머리, 서로 안 맞는 소품
+  function bumps(k, o) {
+    const p = partOf(k), q = partOf(o), wide = [p, q].includes('all') && [p, q].some(v => v === 'body' || v === 'head');
+    return p === q || wide || clash(k, o) || clash(o, k) || p === 'eyes' && BLIND.includes(o) || q === 'eyes' && BLIND.includes(k);
+  }
+  // swap: 뽑기. 겹치는 부위는 바꿔 입을 거라 무엇이든 나온다. 다만 손 소품과 안경 때문에 옷이 벗겨지면 안 되니, 입은 옷과 안 맞는 것은 뺀다
+  function draw(a, skip = [], only = null, swap = false) {
     const worn = a.items.map(partOf), blind = a.items.some(k => BLIND.includes(k));
-    const fits = k => { const p = partOf(k); return !skip.includes(k) && !worn.includes(p) && (!only || p === only) && !a.items.some(o => clash(k, o) || clash(o, k)) && (p === 'eyes' ? !blind : p === 'hold' ? true : p === 'all' ? !worn.includes('body') && !worn.includes('head') : !worn.includes('all')) && !(BLIND.includes(k) && worn.includes('eyes')); };
+    const fits = k => { const p = partOf(k); if (swap) return !skip.includes(k) && !((p === 'hold' || p === 'eyes') && a.items.some(o => partOf(o) !== p && bumps(k, o))); return !skip.includes(k) && !worn.includes(p) && (!only || p === only) && !a.items.some(o => clash(k, o) || clash(o, k)) && (p === 'eyes' ? !blind : p === 'hold' ? true : p === 'all' ? !worn.includes('body') && !worn.includes('head') : !worn.includes('all')) && !(BLIND.includes(k) && worn.includes('eyes')); };
     const cherries = actors.filter(o => o.items.includes('cherry'));
     if (cherries.length === 1 && cherries[0] !== a && !a.solo && fits('cherry')) return 'cherry';      // 체리는 꼭 둘이 된다
     const can = Object.keys(GIFTS).filter(k => fits(k) && !(k === 'cherry' && cherries.length));
@@ -765,12 +771,13 @@
     Object.assign(p, { visible: true, userData: { x, z, owner: a.id, t: 0, drop: V.calm.matches ? 0 : 1 } }); a.box = p;
     say('선물이 나왔어요! 다가가면 열려요'); if (a === me) { beep(1100, 0.08); beep(830, 0.1, 0.1); beep(620, 0.14, 0.22); }
   }
-  // 상자를 여는 순간 입고 있던 것을 벗고 새 선물을 입는다
+  // 상자를 열면 하나가 나온다. 입고 있던 것 중 같이 입을 수 없는 것만 벗고, 나머지는 그대로 둔다 (배추 탈 + 파자마 + 베개처럼 모아 입을 수 있다)
   function openBox(a, p) {
     p.visible = false; a.box = null; a.wantGift = (30 + random() * 50) * CROWD;
-    const old = a.items; strip(a); give(a, draw(a, old), true);
-    // 가끔 어울리는 것이 하나 더, 운이 좋으면 두 개까지 딸려 나온다 (붕어빵 탈 + 파자마 + 베개처럼). 이미 찬 자리는 빼고 고른다
-    for (let i = 0; i < 2 && random() < 0.45; i++) { const free = ['hold', 'eyes', 'head', 'body'].filter(p => !a.items.some(k => partOf(k) === p)), more = draw(a, old, free[random() * free.length | 0]); if (!more) break; give(a, more); }
+    const k = draw(a, a.items, null, true); if (!k) return;
+    const off = a.items.filter(o => bumps(k, o) || o === 'cherry' && a.solo);           // 짝과 떨어지려고 뽑았으면 체리도 벗는다
+    off.forEach(a.takeOff); a.items = a.items.filter(o => !off.includes(o)); a.extra = max(0, ...a.items.map(o => max(GIFTS[o].tall || 0, GIFTS[o].high || 0))); a.zapOn = 0; a.body.position.x = 0;
+    give(a, k, true);
   }
   const has = (a, fx) => a.items.some(k => GIFTS[k].fx === fx);
   function give(a, kind = draw(a), card = false) {
