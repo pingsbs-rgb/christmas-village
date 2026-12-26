@@ -99,8 +99,8 @@
   const PHOTO = { angle: 0.35, near: 1.85, tilt: 0.36, target: [3.6, 2.75], wide: { angle: 0, near: 1.36, target: [5.4, 4.3] }, ready: 1.8, count: 3, sled: { near: 1.62, target: [4, 3.1] } };
   const OUCH = ['으악 어지러워', '별이 보인다…', '누구야!', '세상이 돈다', '어질어질'];
   const GIFTS = {
-    hanbokM: { name: '파란 누빔 한복', slot: 'set', high: 0.2, text: '아무 효과 없지만 귀가 따뜻해요', say: '귀도리까지 했어요' },
-    hanbokF: { name: '하얀 누빔 한복', slot: 'set', fx: 'slide', high: 0.2, text: '치마가 사르르 미끄러져요', say: '세배하러 왔어요' },
+    hanbokM: { name: '파란 누빔 한복', slot: 'body', high: 0.2, text: '아무 효과 없지만 귀가 따뜻해요', say: '귀도리까지 했어요' },
+    hanbokF: { name: '하얀 누빔 한복', slot: 'body', fx: 'slide', high: 0.2, text: '치마가 사르르 미끄러져요', say: '세배하러 왔어요' },
     beggar:  { name: '거지 옷', slot: 'set', off: true, tall: 0.3, text: '세뱃돈을 다 잃었어요', say: '한 푼만 줍쇼…' },
     gat:     { name: '갓', slot: 'head', tall: 1.4, text: '아무 효과 없지만 점잖아요', say: '에헴' },
     tteokguk: { name: '떡국 한 그릇', slot: 'head', tall: 1.2, fx: 'slow', text: '국물 쏟을까 봐 천천히 걸어요', say: '한 살 더 먹었어요' },
@@ -108,7 +108,7 @@
     yakgwa:  { name: '약과 몸통', slot: 'body', fx: 'pass', text: '달콤해서 한 번은 봐줘요', say: '겉은 바삭 속은 촉촉' },
     tiger:   { name: '호랑이 옷', slot: 'set', high: 0.6, text: '아무 효과 없지만 용맹해요', say: '떡 하나 주면 안 잡아먹지' },
     magpie:  { name: '까치 옷', slot: 'set', fx: 'auto', high: 0.4, text: '설날이라 꽁지가 들썩여요', say: '까치 까치 왔어요' },
-    longBlack: { name: '롱패딩', slot: 'set', fx: 'slow', high: 0.35, text: '김밥처럼 말려서 느려져요', say: '단체로 맞췄어요' },
+    longBlack: { name: '롱패딩', slot: 'body', fx: 'slow', high: 0.35, text: '김밥처럼 말려서 느려져요', say: '단체로 맞췄어요' },
     shortPad: { name: '크림색 숏패딩', slot: 'body', of: 'short', text: '아무 효과 없지만 빵빵해요', say: '얼어 죽어도 숏패딩' },
     shortBlue: { name: '파란 숏패딩', slot: 'body', of: 'short', text: '아무 효과 없지만 빵빵해요', say: '빨간 지퍼가 포인트' },
     shortOrange: { name: '주황 숏패딩', slot: 'body', of: 'short', text: '아무 효과 없지만 멀리서도 보여요', say: '나 귤 아니야' },
@@ -117,7 +117,7 @@
     bungeo:  { name: '붕어빵 탈', slot: 'mask', fx: 'slide', high: 1.2, text: '꼬리부터 미끄러져요', say: '머리부터 먹어, 꼬리부터 먹어?' },
     bear:    { name: '곰 옷', slot: 'set', high: 0.7, text: '아무 효과 없지만 겨울잠이 와요', say: '사람 아니고 곰이에요' },
     rabbit:  { name: '왕토끼 인형 옷', slot: 'set', fx: 'slow', high: 1.9, text: '너무 통통해서 뒤뚱뒤뚱 느려져요', say: '안에 사람 있어요' },
-    pajamaPink: { name: '분홍 체크 파자마', slot: 'set', high: 0.1, text: '아무 효과 없지만 잠이 솔솔 와요', say: '오늘은 파자마 파티' },
+    pajamaPink: { name: '분홍 체크 파자마', slot: 'body', high: 0.1, text: '아무 효과 없지만 잠이 솔솔 와요', say: '오늘은 파자마 파티' },
     pajamaYellow: { name: '노란 체크 파자마', slot: 'body', text: '아무 효과 없지만 이 날씨에 반팔이에요', say: '누가 겨울에 반팔 입혔어' },
     cabbage: { name: '생배추 탈', slot: 'mask', high: 1.4, text: '아무 효과 없지만 아삭아삭해요', say: '아직 안 절여졌어요' },
     jar:     { name: '김장독 옷', slot: 'set', fx: 'slow', high: 1, text: '항아리가 무거워서 느려져요', say: '뚜껑 열지 마, 익는 중이야' },
@@ -170,7 +170,7 @@
     perm:    { name: '뽀글 파마', slot: 'head', tall: 0.45, text: '아무 효과 없지만 풍성해요', say: '미용실 어디냐고 묻지 마' },
     toilet:  { name: '변기', slot: 'head', tall: 1.35, high: 2.6, fx: 'slide', text: '물이 출렁여서 미끄러져요', say: '깨끗한 물이에요, 진짜로' },
     vest:    { name: '할매 조끼', slot: 'body', fx: 'slow', text: '느리지만 바로 멈춰요', say: '아이고 뜨시다' },
-    dress:   { name: '공주 옷', slot: 'set', fx: 'slide', tall: 0.75, text: '멈출 때 살짝 미끄러져요', say: '짐을 공주라 부르거라' },
+    dress:   { name: '공주 옷', slot: 'body', fx: 'slide', tall: 0.75, text: '멈출 때 살짝 미끄러져요', say: '짐을 공주라 부르거라' },
     snowman: { name: '눈사람 옷', slot: 'set', fx: 'slow', tall: 1, text: '뒤뚱뒤뚱 느려져요', say: '난로 근처엔 안 갈래' },
     bald:    { name: '가운데만 빈 머리', slot: 'head', base: true, tall: 0, fx: 'pass', text: '눈부셔서 한 번은 봐줘요', say: '바람이 시원하네' },
     ribbon:  { name: '왕리본', slot: 'head', tall: 1.2, text: '아무 효과 없지만 아주 커요', say: '내가 선물이야' },
@@ -365,7 +365,7 @@
     e.preventDefault();
     if (enter.disabled) return;
     enter.disabled = true; enter.textContent = '마을로 가는 중…';
-    V = await window.villageReady; if (!V) { enter.textContent = '입장하기'; enter.disabled = false; return; }
+    V = await window.villageReady; if (!V) { enter.textContent = '입장하기'; enter.disabled = false; return; } V.hats(k => ({ head: 1, ring: 2, mask: 2 })[GIFTS[k]?.slot] ?? 0);       // 이런 걸 쓰면 옷에 달린 왕관, 귀도리, 머리띠를 숨긴다
     if (!slots.length) setup();
     myName = clean(tidy(nick.value)); $('channels').inert = true;
     if (listed) { const open = rows.find(r => r.radio.checked)?.name, r = await target(); if (r === null || !r && !open) { entryReady(); if (r === null) { pin.value = ''; pin.setCustomValidity('비밀번호가 달라요'); pin.focus(); pin.reportValidity(); } return; } entered = r ?? null; room = r ? r.code : open; } remember(); { const r = privateRoom(); invite.hidden = !r; invite.title = '마을 링크 공유'; if (r && !invited) history.replaceState(null, '', inviteUrl(r)); }
@@ -884,6 +884,7 @@
   /* ---------- S03: 선물은 무조건 입는다 ---------- */
   // 무엇이 나올지는 집는 순간 정해진다. 온몸 옷이거나, 옷 하나 + 머리 하나까지만 입는다
   const PART = { set: 'all', head: 'head', face: 'head', ring: 'head', mask: 'head', body: 'body', hand: 'hold', foot: 'body', back: 'body', eye: 'eyes' }, BLIND = ['skeleton', 'ghost', 'vest', 'crawl', 'toddle'], partOf = k => PART[GIFTS[k].slot];
+  // set은 머리까지 한 덩어리인 옷만. 왕관, 귀도리처럼 뗄 수 있는 장식이 달린 옷은 body로 두고 장면 쪽(topPart)에서 숨긴다
   // 손에 드는 것은 옷, 머리, 안경과 같이 쓴다. 손이 안 나오는 옷(NOHAND)과, 두 손으로 앞에 드는 것(spot F)은 배가 나온 옷(BULKY)과 같이 안 나온다
   const NOHAND = ['duvet', 'jar', 'magpie', 'crawl', 'toddle'], BULKY = ['rabbit', 'snowman', 'yakgwa', 'popcorn'], clash = (h, o) => partOf(h) === 'hold' && (NOHAND.includes(o) || GIFTS[h].spot === 'F' && BULKY.includes(o));
   const full = a => { const p = a.items.map(partOf); return p.includes('all') || p.includes('body') && p.includes('head'); };
@@ -926,7 +927,8 @@
   function openBox(a, p) {
     p.visible = false; a.box = null; a.wantGift = (30 + random() * 50) * CROWD;
     const old = a.items; strip(a); give(a, draw(a, old), true);
-    if (random() < 0.45) { const more = draw(a, old, ['hold', 'eyes', 'head', 'body'][random() * 4 | 0]); if (more) give(a, more); }        // 가끔 어울리는 소품이 하나 더 딸려 나온다
+    // 가끔 어울리는 것이 하나 더, 운이 좋으면 두 개까지 딸려 나온다 (배추 탈 + 파자마 + 베개처럼). 이미 찬 자리는 빼고 고른다
+    for (let i = 0; i < 2 && random() < 0.45; i++) { const free = ['hold', 'eyes', 'head', 'body'].filter(p => !a.items.some(k => partOf(k) === p)), more = draw(a, old, free[random() * free.length | 0]); if (!more) break; give(a, more); }
   }
   const has = (a, fx) => a.items.some(k => GIFTS[k].fx === fx);
   function give(a, kind = draw(a), card = false) {

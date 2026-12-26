@@ -199,6 +199,19 @@ window.villageReady = (async () => {
     return out;
   }
 
+  // 옷에 달린 머리 장식(왕관, 귀도리, 수염 등)은 탈이나 모자를 쓰면 숨긴다. 나중에 찾을 수 있게 재질을 따로 둔다
+  // face가 true면 얼굴 둘레를 덮는 탈과 리스에만 숨는다 (산타 수염은 모자와 같이 써도 된다)
+  const TOPS = new Map(), topMats = new Map(); let hatOf = () => 0;       // hatOf: 0 안 가림 · 1 머리에 얹는 것 · 2 탈과 리스
+  function topPart(g, make, face = false) {
+    const h = new THREE.Group(); make(h);
+    h.traverse(m => { if (!m.isMesh) return; const key = m.material.uuid + face; if (!topMats.has(key)) { const c = m.material.clone(); topMats.set(key, c); TOPS.set(c, face ? 2 : 1); KEEP.add(c); } m.material = topMats.get(key); }); g.add(h);
+  }
+  // bare: 머리를 감싸던 부분이 숨어서 원래 머리카락이 다시 보여야 하는 옷
+  function hideTops(worn) {
+    const hat = Math.max(0, ...worn.map(g => hatOf(g.userData.kind)));
+    for (const g of worn) { g.userData.bare = false; g.traverse(m => { const t = TOPS.get(m.userData.solid ?? m.material); if (!t) return; m.visible = hat < t; if (!m.visible) g.userData.bare = true; }); }
+  }
+
   const BULBS = [COLOR.gold, '#FF5C93', '#FFF1D6', COLOR.mint];
   function garland(g, a, b, n, k = 0, r = 0.13) {
     for (let i = 0; i < n; i++) {
@@ -426,10 +439,10 @@ window.villageReady = (async () => {
     for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2; put(g, ball(0.06, 10), gold, cos(a) * 1.4, 0.55, sin(a) * 1.4); }
     for (const s of [-1, 1]) { put(g, ball(0.38, 22), d, s * 0.66, 1.83, 0.02, { s: [1, 0.86, 1] }); put(g, ball(0.17, 16), gold, s * 0.18, 1.53, 0.7, { s: [1.15, 0.8, 0.6], r: [0, 0, s * 0.35] }); if (pigtails) { put(g, tube([[s * 0.95, HEAD + 0.1, -0.35], [s * 1.35, HEAD - 0.6, -0.3], [s * 1.12, HEAD - 1.2, -0.25]], 0.27), clay(COLOR.hairBrown, { roughness: 0.55 })); put(g, ball(0.27, 16), clay(COLOR.hairBrown, { roughness: 0.55 }), s * 1.12, HEAD - 1.2, -0.25); } }
     put(g, ball(0.1, 12), gold, 0, 1.53, 0.76);
-    const c = new THREE.Group(); c.position.set(0, HEAD + 1.12, 0.05); c.rotation.x = -0.05; g.add(c);
+    const c = new THREE.Group(); c.position.set(0, HEAD + 1.12, 0.05); c.rotation.x = -0.05;
     put(c, donut(0.72, 0.11), gold, 0, 0, 0, { r: [PI / 2, 0, 0], s: [1, 1, 1.5] });
     for (let i = 0; i < 7; i++) { const a = i / 7 * PI * 2 + PI / 2; put(c, new THREE.ConeGeometry(0.29, 0.75, 14), gold, cos(a) * 0.72, 0.4, sin(a) * 0.72, { r: [sin(a) * 0.16, 0, -cos(a) * 0.16] }); put(c, ball(0.11, 12), clay('#FF5C93', { roughness: 0.25 }), cos(a) * 0.8, 0.82, sin(a) * 0.8); }
-    return g;
+    topPart(g, h => h.add(c)); return g;
   }
   const wearPrincess = () => gearDress(person({ shirt: COLOR.dress, hair: COLOR.hairBrown, face: 'flat', sleeve: COLOR.skin }), true);
   function gearVest(g = new THREE.Group(), perm = false) {
@@ -1057,7 +1070,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     for (const s of [-1, 1]) { put(g, pill(0.38, 0.2), pants, s * 0.38, 0.55, 0, { part: 'leg' }); put(g, donut(0.29, 0.06), clay('#5B4B7C'), s * 0.36, 0.4, 0.02, { r: [PI / 2, 0, 0], part: 'leg' }); put(g, ball(0.42, 20), black, s * 0.36, 0.2, 0.15, { s: [0.88, 0.55, 1.3], part: 'leg' }); put(g, donut(0.26, 0.055), white, s * 0.36, 0.33, 0.06, { r: [PI / 2, 0, 0], part: 'leg' }); put(g, ball(0.1, 10), white, s * 0.36, 0.3, 0.62, { s: [1, 0.6, 0.6], part: 'leg' }); }
     put(g, tube([[-0.36, 2.06, 0.44], [0, 1.72, 0.82], [0.34, 1.4, 0.93]], 0.095), tie); put(g, tube([[0.36, 2.06, 0.44], [0.1, 1.84, 0.72]], 0.095), tie);
     put(g, rbox(0.62, 0.15, 0.07, 0.03), tie, 0.42, 1.38, 0.93, { r: [-0.3, 0.42, 0] }); for (const [x, l] of [[0.1, 0.42], [0.28, 0.62]]) put(g, tube([[x, 1.36, 0.99], [x - 0.02, 1.0, 1.14], [x + 0.02, 1.36 - l - 0.1, 1.26]], 0.07), tie);
-    furHood(g, blue, line, fur); brooch(g, 0.5, 1.72, 0.78); return g;
+    topPart(g, h => furHood(h, blue, line, fur)); brooch(g, 0.5, 1.72, 0.78); return g;
   }
   function gearHanbokF(g = G()) {   // 하얀 누빔 두루마기, 진분홍 치마, 하얀 털 귀도리
     const white = clay('#FBF6EF', { roughness: 0.4 }), line = clay('#DDD2CB', { roughness: 0.5 }), fur = clay('#F3E4DF', { roughness: 1 }), pink = clay('#E8265F', { roughness: 0.42 }), deep = clay('#C91A4E', { roughness: 0.45 }), red = clay('#D93A3A', { roughness: 0.4 }), tie = clay('#F2B9CB', { roughness: 0.4 });
@@ -1065,7 +1078,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     quilt(g, white, line, [[0.001, 0.58], [1.42, 0.58], [1.5, 0.64], [1.32, 1.0], [1.03, 1.42], [0.78, 1.82], [0.5, 2.1]], 38); sleeves(g, white); cuffs(g, fur);
     for (const s of [-1, 1]) put(g, ball(0.4, 20), red, s * 0.38, 0.2, 0.95, { s: [0.85, 0.5, 1.4] });
     put(g, tube([[0.36, 2.06, 0.44], [0, 1.72, 0.84], [-0.36, 1.4, 0.98]], 0.09), line); put(g, tube([[-0.36, 2.06, 0.44], [-0.1, 1.84, 0.74]], 0.09), line); for (const [x, l] of [[-0.44, 0.3], [-0.3, 0.45]]) put(g, tube([[x, 1.36, 1.0], [x - 0.02, 1.1, 1.18], [x + 0.02, 1.3 - l, 1.28]], 0.06), tie);
-    furHood(g, white, line, fur); brooch(g, 0.48, 1.74, 0.78); return g;
+    topPart(g, h => furHood(h, white, line, fur)); brooch(g, 0.48, 1.74, 0.78); return g;
   }
   function gearTiger() {   // 호랑이 옷
     const g = G(), o = clay('#F0A13A'), w = clay('#FFF6E6'), k = clay('#2F2733'), y = HEAD; coat(g, o, 1.0, 0.56); sleeves(g, o, w); legs(g, o, w); hood(g, o, w, 1.46); put(g, ball(0.72, 24), w, 0, 1.2, 0.52, { s: [0.9, 1, 0.72] });
@@ -1169,8 +1182,8 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     const g = G(), m = clay(color, { roughness: 0.38, envMapIntensity: 0.9 }), d = clay(line, { roughness: 0.5 }), open = 2.1, W = v => 1.16 - 0.5 * Math.pow(Math.max(0, v - 0.3) / 1.8, 1.9);
     puffer(g, m, [0.32, 0.76, 1.2, 1.64, 2.08], W, 0.13, null); legs(g, clay('#2B2A36'), clay(shoe)); put(g, tube([0.4, 0.76, 1.2, 1.64, 1.98].map(v => [0, v, W(v) + 0.1]), 0.045), d);
     for (const s of [-1, 1]) put(g, pill(0.035, 0.34), d, s * 0.62, 1.0, 1.03, { r: [0, s * 0.54, s * -0.35] });
-    hood(g, m, m, 1.5, open);
-    if (fur) { const f = clay(fur, { roughness: 1 }); for (let i = 0; i < 40; i++) { const a = i / 40 * PI * 2; if (sin(a) < -0.8) continue; for (const k of [0, 1]) { const [u, v, q] = RIM(a); put(g, ball(0.22 + rnd(i + k * 50) * 0.08, 10), f, u * (1.02 + k * 0.17), HEAD + v * (1.02 + k * 0.17), q + 0.08 - k * 0.13, { s: [1, 1, 1.15] }); } } } else faceRim(g, m, 0.27);
+    topPart(g, g => { hood(g, m, m, 1.5, open);
+    if (fur) { const f = clay(fur, { roughness: 1 }); for (let i = 0; i < 40; i++) { const a = i / 40 * PI * 2; if (sin(a) < -0.8) continue; for (const k of [0, 1]) { const [u, v, q] = RIM(a); put(g, ball(0.22 + rnd(i + k * 50) * 0.08, 10), f, u * (1.02 + k * 0.17), HEAD + v * (1.02 + k * 0.17), q + 0.08 - k * 0.13, { s: [1, 1, 1.15] }); } } } else faceRim(g, m, 0.27); });
     return g;
   }
   function gearShortPadding(color, trim, inner, zip) {   // 숏패딩: 몸통을 크게 세 칸으로 나눈다
@@ -1229,7 +1242,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     for (let i = 0; i < 150; i++) { const v = 1 - (i + 0.5) / 75, r = Math.sqrt(1 - v * v), a = i * 2.39996, n = V(cos(a) * r, v, sin(a) * r); if (v < 0.75) spike(V(n.x * 1.42, 1.28 + n.y * 1.22, -0.02 + n.z * 1.35), n, 1, i); if (n.z < 0.42 && v > -0.75) spike(V(n.x * 1.52, y + 0.06 + n.y * 1.52, -0.12 + n.z * 1.52), n, 1, i + 1); }
     for (const s of [-1, 1]) { put(g, ball(1, 24), yel, s * 0.56, 2.08, 1.2, { s: [0.56, 0.34, 0.2], r: [0, s * 0.4, s * 0.22] }); put(g, ball(1, 18), yel, s * 0.3, 1.66, 1.33, { s: [0.17, 0.4, 0.09], r: [-0.12, 0, s * 0.4] }); } put(g, ball(0.2, 18), yel, 0, 2.04, 1.32, { s: [1, 1, 0.8] }); put(g, ball(0.34, 18), S, 0, 1.0, -1.42); return g;
   }
-  // 파자마 1: 분홍 깅엄, 프릴과 레이스, 머리띠
+  // 파자마 1: 분홍 깅엄, 프릴과 레이스, 머리띠.
   function gearPajamaPink() {
     const g = G(), c = '#EE7F88', m = gingham(c, 20, 6), sl = gingham(c, 8, 5), lace = clay('#FFF6E4', { roughness: 0.9 }), pink = clay('#EF8E95', { roughness: 0.7 }), y = HEAD; coat(g, m, 1.02, 0.78);
     const frill = (pts, n, w, mat) => { const q = lathe(pts, 84), a = q.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), h = a.getY(i), z = a.getZ(i), k = 1 + w * sin(Math.atan2(x, z) * n) * smooth(pts[0][1], pts.at(-1)[1], h); a.setXYZ(i, x * k, h, z * k); } q.computeVertexNormals(); const two = mat.clone(); two.side = THREE.DoubleSide; put(g, q, two); };
@@ -1237,7 +1250,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
     for (const s of [-1, 1]) { put(g, pill(0.31, 0.42), sl, s * 0.85, 1.46, 0.05, { r: [0, 0, s * 0.62], part: 'arm' }); put(g, donut(0.24, 0.06), pink, s * 1.05, 1.16, 0.06, { r: [PI / 2, s * -0.62, 0], part: 'arm' }); put(g, new THREE.CylinderGeometry(0.24, 0.34, 0.16, seg(22, 12)), sl, s * 1.1, 1.08, 0.06, { r: [0, 0, s * 0.62], part: 'arm' }); put(g, pill(0.35, 0.3), sl, s * 0.36, 0.5, 0, { part: 'leg' }); put(g, ball(0.41, 22), lace, s * 0.34, 0.22, 0.12, { s: [0.95, 0.66, 1.3], part: 'leg' }); put(g, ball(0.1, 12), pink, s * 0.36, 0.4, 0.44, { part: 'leg' }); }
     frill([[0.42, 2.12], [0.56, 2.08], [0.74, 1.96], [0.82, 1.86]], 13, 0.04, sl); put(g, donut(0.8, 0.035), lace, 0, 1.87, 0, { r: [PI / 2, 0, 0] });
     put(g, tube([[-0.5, 1.84, 0.62], [-0.5, 1.6, 0.72], [-0.49, 1.42, 0.79], [-0.25, 1.4, 0.88], [0, 1.39, 0.92], [0.25, 1.4, 0.88], [0.49, 1.42, 0.79], [0.5, 1.6, 0.72], [0.5, 1.84, 0.62]], 0.045), lace); for (const h of [1.72, 1.54]) put(g, new THREE.CylinderGeometry(0.065, 0.065, 0.05, 16), pink, 0, h, 0.83 + (1.72 - h) * 0.3, { r: [PI / 2 - 0.35, 0, 0] }); bowTie(g, pink, 0, 1.36, 0.96, 0.42, 0.95);
-    put(g, donut(1.33, 0.1, PI), pink, 0, y + 0.1, -0.02, { r: [0.08, 0, 0], s: [1, 1, 1.3] }); return g;
+    topPart(g, h => put(h, donut(1.33, 0.1, PI), pink, 0, y + 0.1, -0.02, { r: [0.08, 0, 0], s: [1, 1, 1.3] })); return g;
   }
   // 파자마 2: 노란 깅엄 반팔 반바지, 파란 테두리
   function gearPajamaYellow() {
@@ -1700,7 +1713,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   const faints = new Map();
   function faint(mat) { if (!faints.has(mat)) { const c = mat.clone(); c.transparent = true; c.opacity = 0.45; faints.set(mat, c); } return faints.get(mat); }
   // 머리를 다 감싸는 옷, 머리카락이 따로 있는 옷을 입으면 원래 머리카락은 숨긴다 (절할 때 뚫고 나오지 않게)
-  const OWNHAIR = ['bald', 'beggar', 'lady', 'crawl', 'toddle'], tuck = (hair, worn) => { hair.visible = !worn.some(g => g.userData.snug || OWNHAIR.includes(g.userData.kind)); };
+  const OWNHAIR = ['bald', 'beggar', 'lady', 'crawl', 'toddle'], tuck = (hair, worn) => { hair.visible = !worn.some(g => g.userData.snug && !g.userData.bare || OWNHAIR.includes(g.userData.kind)); };
   /* 지폐 더미: 다 쓸어 담은 사람의 발치에 쌓인다. 띠지로 묶은 다발과 흩어진 낱장 */
   const LOOT = (() => {
     const g = new THREE.Group(), note = clay('#5FAE7B', { roughness: 0.75 }), pale = clay('#8CCBA0', { roughness: 0.75 }), side = clay('#DCEBDD', { roughness: 0.9 }), band = clay('#FFF6E0', { roughness: 0.7 }), mark = clay('#3F8A5B', { roughness: 0.7 });
@@ -1857,8 +1870,8 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
         dizzy.eyes.forEach(e => { e.visible = !!on; e.position.set(e.userData.s * 0.43 * k, f ? (HEAD - 0.05 + f.y) * k : HEAD - 0.05, f ? (1.2 + f.z) * k : mask ? 1.52 : 1.17); e.rotation.set(0, e.userData.s * 0.3, e.rotation.z + dt * 7 * e.userData.s); });
       },
       // lift: 머리 위에 쌓을 높이, fat: 온몸 옷 위에 겹칠 때 키우는 배율
-      wear(kind, lift = 0, fat = 1) { if (BABY[kind]) baby = babyRig(kind, look); plain.visible = !baby; const g = BABY[kind] ? baby.g : gearModel(kind).clone(); g.position.y = lift; g.userData.pop = 0; g.userData.fat = fat; g.userData.kind = kind; body.add(g); worn.push(g); tuck(hair, worn); },
-      takeOff(kind) { if (baby?.kind === kind) { baby = null; plain.visible = true; } worn = worn.filter(g => g.userData.kind !== kind || (body.remove(g), false)); tuck(hair, worn); },
+      wear(kind, lift = 0, fat = 1) { if (BABY[kind]) baby = babyRig(kind, look); plain.visible = !baby; const g = BABY[kind] ? baby.g : gearModel(kind).clone(); g.position.y = lift; g.userData.pop = 0; g.userData.fat = fat; g.userData.kind = kind; body.add(g); worn.push(g); hideTops(worn); tuck(hair, worn); },
+      takeOff(kind) { if (baby?.kind === kind) { baby = null; plain.visible = true; } worn = worn.filter(g => g.userData.kind !== kind || (body.remove(g), false)); hideTops(worn); tuck(hair, worn); },
       // 체리: 짝과 이어지면 반쪽 꼭지를 숨긴다
       halfStem(on) { for (const g of worn) g.traverse(m => { if (m.material === STEM) m.visible = on; }); },
       // 감전: on이 0보다 크면 뼈가 빛나고 번개가 보인다
@@ -2162,7 +2175,7 @@ const sleeves = (g, mat, mitt) => { for (const s of [-1, 1]) { put(g, pill(0.29,
   stage.classList.add('is-ready');
 
   return {
-    COLOR, sled, rink, home, spray, flying, cash, pop, puff, stem, crumbs, flyUfo, hideUfo() { ufo.visible = false; }, blocks, area, size: S02_SIZE, photo, pickups, makeActor, burst, calm,
+    COLOR, sled, rink, home, spray, flying, cash, pop, puff, stem, crumbs, flyUfo, hideUfo() { ufo.visible = false; }, blocks, area, size: S02_SIZE, photo, pickups, makeActor, burst, calm, hats(f) { hatOf = f; },
     follow: view.follow,
     tick(fn) { onTick = fn; },
     get RING() { return RING; }, set fill(o) { ring.children[0].material.opacity = o; }, ring, tagger, angry,
